@@ -3,7 +3,7 @@ import { Menu, X } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { BRAND, NAV_LINKS } from '../data/brand';
 
-export default function Header({ onNavigate }) {
+export default function Header({ onNavigate, activeSection = '#hero' }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
@@ -48,18 +48,32 @@ export default function Header({ onNavigate }) {
 
         {/* Desktop navigation */}
         <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8">
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={(e) => handleLinkClick(e, link.href)}
-              className={`text-sm font-semibold tracking-wide transition-colors hover:text-molten-core focus:outline-none focus-visible:text-molten-core ${
-                scrolled ? 'text-violet-ink/85' : 'text-gold/90'
-              }`}
-            >
-              {link.label}
-            </a>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const isActive = activeSection === link.href;
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                aria-current={isActive ? 'location' : undefined}
+                onClick={(e) => handleLinkClick(e, link.href)}
+                className={`relative py-1 text-sm font-semibold tracking-wide transition-colors hover:text-molten-core focus:outline-none focus-visible:text-molten-core ${
+                  isActive
+                    ? 'text-molten-core'
+                    : scrolled
+                      ? 'text-violet-ink/85'
+                      : 'text-gold/90'
+                }`}
+              >
+                {link.label}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-molten-core"
+                  />
+                )}
+              </a>
+            );
+          })}
         </nav>
 
         {/* Mobile menu button */}
@@ -87,17 +101,25 @@ export default function Header({ onNavigate }) {
           className="md:hidden border-t border-amarklor-violet/10 bg-[#fffdf9] px-6 py-6"
         >
           <ul className="flex flex-col gap-4">
-            {NAV_LINKS.map((link) => (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  onClick={(e) => handleLinkClick(e, link.href)}
-                  className="block py-1.5 text-base font-semibold text-violet-ink transition-colors hover:text-molten-core"
-                >
-                  {link.label}
-                </a>
-              </li>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const isActive = activeSection === link.href;
+              return (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    aria-current={isActive ? 'location' : undefined}
+                    onClick={(e) => handleLinkClick(e, link.href)}
+                    className={`block border-l-2 py-1.5 pl-3 text-base font-semibold transition-colors hover:text-molten-core ${
+                      isActive
+                        ? 'border-molten-core text-molten-core'
+                        : 'border-transparent text-violet-ink'
+                    }`}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              );
+            })}
           </ul>
         </nav>
       )}

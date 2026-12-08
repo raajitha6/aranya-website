@@ -1,13 +1,40 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
 import Reveal from '../components/Reveal';
 import VideoStage from '../components/VideoStage';
 import { PRODUCTS_DATA } from '../data/sections';
 
 export default function ProductShowcaseSection() {
   const [activeId, setActiveId] = useState(PRODUCTS_DATA.variants[0].id);
+  const panelRef = useRef(null);
+  const hasMountedRef = useRef(false);
+
   const activeVariant =
     PRODUCTS_DATA.variants.find((item) => item.id === activeId) ||
     PRODUCTS_DATA.variants[0];
+
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      return undefined;
+    }
+
+    const panel = panelRef.current;
+    if (!panel) return undefined;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return undefined;
+
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        panel,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out', clearProps: 'transform' }
+      );
+    }, panel);
+
+    return () => ctx.revert();
+  }, [activeId]);
 
   return (
     <section
@@ -69,7 +96,7 @@ export default function ProductShowcaseSection() {
               })}
             </div>
 
-            <div role="tabpanel" className="space-y-3 pt-1">
+            <div ref={panelRef} role="tabpanel" className="space-y-3 pt-1">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-blue/90">
                 {activeVariant.format}
               </p>

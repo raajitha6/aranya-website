@@ -25,7 +25,7 @@ export default function QualitySourcingSection() {
                 </p>
               </Reveal>
 
-              <Reveal delay={0.08}>
+              <Reveal delay={0.08} scale={0.98}>
                 <VisualPlaceholder
                   label={QUALITY_DATA.mediaLabel}
                   tone="light"

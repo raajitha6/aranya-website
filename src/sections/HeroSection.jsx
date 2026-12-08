@@ -1,9 +1,53 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowDown } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import VideoStage from '../components/VideoStage';
 import { HERO_DATA } from '../data/sections';
 
+gsap.registerPlugin(ScrollTrigger);
+
 export default function HeroSection({ onNavigate }) {
+  const sectionRef = useRef(null);
+  const contentRef = useRef(null);
+  const entranceRef = useRef(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const content = contentRef.current;
+    const entrance = entranceRef.current;
+    if (!section || !content || !entrance) return undefined;
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
+      gsap.fromTo(
+        entrance,
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.9, ease: 'power3.out', clearProps: 'transform' }
+      );
+
+      gsap.fromTo(
+        content,
+        { opacity: 1, y: 0 },
+        {
+          opacity: 0.25,
+          y: -28,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        }
+      );
+    });
+
+    return () => mm.revert();
+  }, []);
+
   const handleExplore = (e) => {
     e.preventDefault();
     if (onNavigate) {
@@ -15,6 +59,7 @@ export default function HeroSection({ onNavigate }) {
 
   return (
     <section
+      ref={sectionRef}
       id="hero"
       className="relative flex min-h-[100svh] flex-col justify-between overflow-hidden bg-violet-ink text-gold"
     >
@@ -31,7 +76,11 @@ export default function HeroSection({ onNavigate }) {
       <div className="h-20" />
 
       {/* Center editorial hero overlay */}
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-6 py-12 text-center lg:px-12">
+      <div
+        ref={contentRef}
+        className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-6 py-12 text-center lg:px-12"
+      >
+        <div ref={entranceRef} className="flex flex-col items-center">
         <p className="text-xs font-semibold uppercase tracking-[0.28em] text-sky-blue/85">
           {HERO_DATA.eyebrow}
         </p>
@@ -57,6 +106,7 @@ export default function HeroSection({ onNavigate }) {
             <span>{HERO_DATA.ctaLabel}</span>
             <ArrowDown className="h-4 w-4" />
           </a>
+        </div>
         </div>
       </div>
 

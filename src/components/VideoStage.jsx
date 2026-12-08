@@ -1,3 +1,9 @@
+import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
+
 const STAGE_BACKDROPS = {
   // Video 1: Warm Indian countryside dawn
   dawn: 'bg-[radial-gradient(circle_at_76%_24%,rgba(255,87,0,0.34),transparent_52%),radial-gradient(circle_at_22%_78%,rgba(255,241,214,0.16),transparent_56%),linear-gradient(165deg,#320857_0%,#19042c_66%,#120220_100%)]',
@@ -22,8 +28,7 @@ const SCRIM_STYLES = {
 
 /**
  * Full-bleed background stage prepared for future HTML5 <video> elements.
- * Future <video className="h-full w-full object-cover" ... /> drops directly
- * inside the [data-video-slot] layer without changing section layout.
+ * Supports subtle desktop-only parallax that will carry over cleanly to <video>.
  */
 export default function VideoStage({
   slot,
@@ -32,7 +37,40 @@ export default function VideoStage({
   scrim = 'darkBottom',
   labelTone = 'light',
   showLabel = true,
+  parallax = true,
 }) {
+  const layerRef = useRef(null);
+
+  useEffect(() => {
+    const el = layerRef.current;
+    if (!el || !parallax) return undefined;
+
+    const triggerEl = el.parentElement;
+    if (!triggerEl) return undefined;
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
+      gsap.fromTo(
+        el,
+        { yPercent: -4, scale: 1.08 },
+        {
+          yPercent: 4,
+          scale: 1.08,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: triggerEl,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        }
+      );
+    });
+
+    return () => mm.revert();
+  }, [parallax]);
+
   const backdropClass = STAGE_BACKDROPS[tone] || STAGE_BACKDROPS.dawn;
   const scrimClass = SCRIM_STYLES[scrim] || SCRIM_STYLES.darkBottom;
   const pillClass =
@@ -44,9 +82,10 @@ export default function VideoStage({
     <>
       {/* Video-ready cover layer */}
       <div
+        ref={layerRef}
         data-video-slot={slot}
         aria-hidden="true"
-        className={`absolute inset-0 h-full w-full ${backdropClass}`}
+        className={`absolute inset-0 h-full w-full will-change-transform ${backdropClass}`}
       >
         {/* Future HTML5 <video className="h-full w-full object-cover" muted playsInline /> mounts here */}
       </div>

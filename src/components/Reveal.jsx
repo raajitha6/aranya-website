@@ -6,39 +6,59 @@ gsap.registerPlugin(ScrollTrigger);
 
 /**
  * Lightweight editorial reveal that animates in on scroll down
- * and reverses cleanly on scroll up, respecting reduced motion.
+ * and reverses cleanly on scroll up, simplifying on mobile and
+ * disabling automatically when prefers-reduced-motion is active.
  */
-export default function Reveal({ children, delay = 0, y = 24, className = '' }) {
+export default function Reveal({
+  children,
+  delay = 0,
+  y = 24,
+  scale = 1,
+  className = '',
+}) {
   const ref = useRef(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
 
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReducedMotion) return undefined;
+    const mm = gsap.matchMedia();
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el,
-        { opacity: 0, y },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.75,
-          delay,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 86%',
-            toggleActions: 'play none none reverse',
+    mm.add(
+      {
+        desktop: '(min-width: 768px) and (prefers-reduced-motion: no-preference)',
+        mobile: '(max-width: 767px) and (prefers-reduced-motion: no-preference)',
+      },
+      (context) => {
+        const { mobile } = context.conditions;
+
+        gsap.fromTo(
+          el,
+          {
+            opacity: 0,
+            y: mobile ? Math.min(y, 14) : y,
+            scale: mobile ? 1 : scale,
           },
-        }
-      );
-    }, el);
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: mobile ? 0.55 : 0.75,
+            delay: mobile ? 0 : delay,
+            ease: 'power3.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: el,
+              start: 'top 86%',
+              toggleActions: 'play none none reverse',
+            },
+          }
+        );
+      }
+    );
 
-    return () => ctx.revert();
-  }, [delay, y]);
+    return () => mm.revert();
+  }, [delay, y, scale]);
 
   return (
     <div ref={ref} className={className}>

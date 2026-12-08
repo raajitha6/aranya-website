@@ -34,7 +34,7 @@ export default function BrandStorySection() {
         </Reveal>
 
         {/* Wide cinematic still placeholder */}
-        <Reveal delay={0.12}>
+        <Reveal delay={0.12} scale={0.985}>
           <VisualPlaceholder
             label={STORY_DATA.mediaLabel}
             tone="warm"
