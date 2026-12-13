@@ -6,14 +6,14 @@ export const BRAND = {
   logoAlt: 'Aranya official logo',
 };
 
-// Navigation links mapped to the 7 website section IDs
+// Primary pages shown in the site navigation
 export const NAV_LINKS = [
-  { label: 'Philosophy', href: '#philosophy' },
-  { label: 'Farm to Home', href: '#farm-to-home' },
-  { label: 'Products', href: '#products' },
-  { label: 'Quality', href: '#quality' },
-  { label: 'Story', href: '#story' },
-  { label: 'Contact', href: '#contact' },
+  { label: 'Home', href: '/' },
+  { label: 'Our Farm', href: '/our-farm' },
+  { label: 'Our Process', href: '/our-process' },
+  { label: 'Products', href: '/products' },
+  { label: 'Hyderabad Delivery', href: '/delivery-areas' },
+  { label: 'Our Story', href: '/our-story' },
 ];
 
 // Neutral contact placeholders (no invented email, phone, or address)

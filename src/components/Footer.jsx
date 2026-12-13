@@ -3,6 +3,7 @@ import { BRAND, NAV_LINKS } from '../data/brand';
 
 export default function Footer({ onNavigate }) {
   const handleLinkClick = (e, href) => {
+    if (href.startsWith('/')) return;
     e.preventDefault();
     if (onNavigate) {
       onNavigate(href);

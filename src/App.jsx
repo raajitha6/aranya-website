@@ -4,22 +4,22 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { ArrowDown, ArrowUpRight, Menu, X, Milk, Leaf, Sparkles, MoveRight } from 'lucide-react';
 import { BRAND } from './data/brand';
-import PageRoute from './pages/PageRoute';
+import PageRoute, { PAGE_PATHS } from './pages/PageRoute';
 import './styles/index.css';
 
 gsap.registerPlugin(ScrollTrigger);
-const links = [['Story','#story'],['Our way','#journey'],['Products','#products'],['Standards','#quality']];
+const links = PAGE_PATHS;
 
 function Logo({ className='' }) { return <img src={BRAND.logoSrc} alt="Aranya" className={`aranya-logo ${className}`} />; }
 function Bottle({ tone='cream', size='' }) { return <div className={`bottle-product bottle-${tone} ${size}`}><img src="/brand/milk-bottle.png" alt="Aranya milk bottle" loading="lazy"/></div>; }
 
 function Header({active}) {
  const [open,setOpen]=useState(false);
- return <header className="site-header"><a href="#home" aria-label="Aranya home"><Logo/></a><button className="menu-toggle" onClick={()=>setOpen(!open)} aria-label={open?'Close menu':'Open menu'} aria-expanded={open}>{open?<X/>:<Menu/>}</button><nav className={open?'nav nav-open':'nav'}>{links.map(([label,href])=><a key={href} className={active===href?'nav-active':''} href={href} onClick={()=>setOpen(false)}>{label}</a>)}<a className="nav-contact" href="#contact" onClick={()=>setOpen(false)}>Let’s talk <ArrowUpRight size={15}/></a></nav></header>
+ return <header className="site-header"><a href="/" aria-label="Aranya home"><Logo/></a><button className="menu-toggle" onClick={()=>setOpen(!open)} aria-label={open?'Close menu':'Open menu'} aria-expanded={open}>{open?<X/>:<Menu/>}</button><nav className={open?'nav nav-open':'nav'}>{links.map(([href,label])=><a key={href} className={active===href?'nav-active':''} href={href} onClick={()=>setOpen(false)}>{label}</a>)}</nav></header>
 }
 
 function HomePage(){
- const [active,setActive]=useState('#home'); const root=useRef(null);
+ const active='/'; const root=useRef(null);
  useEffect(()=>{
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const lenis=new Lenis({duration:1.05,smoothWheel:true}); lenis.on('scroll',ScrollTrigger.update);
@@ -31,7 +31,6 @@ function HomePage(){
    gsap.fromTo('.hero-bottle-frame',{y:26,rotate:2,scale:.96},{y:0,rotate:0,scale:1,duration:1.4,delay:.45,ease:'power3.out'});
    gsap.to('.hero-bottle-frame',{y:-9,duration:4.6,repeat:-1,yoyo:true,ease:'sine.inOut',delay:1.9});
    gsap.utils.toArray('[data-reveal]').forEach(el=>gsap.fromTo(el,{y:34,opacity:0},{y:0,opacity:1,duration:.85,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 82%',once:true}}));
-   links.concat([['Home','#home'],['Philosophy','#philosophy'],['Contact','#contact']]).forEach(([,id])=>{const el=document.querySelector(id);if(el)ScrollTrigger.create({trigger:el,start:'top 40%',end:'bottom 40%',onEnter:()=>setActive(id),onEnterBack:()=>setActive(id)});});
   },root);
   return()=>{ctx.revert();gsap.ticker.remove(tick);lenis.destroy();};
  },[]);
@@ -43,11 +42,14 @@ function HomePage(){
   <section id="products" className="products section-pad"><div className="section-meta" data-reveal><span>03 — The everyday collection</span><span>PRODUCTS / PREVIEW</span></div><div className="products-heading" data-reveal><div><p className="eyebrow">A place for what’s next</p><h2 className="display">Meet your new<br/><em>usual.</em></h2></div><p>Product names, sizes and details will appear here when confirmed.</p></div><div className="product-grid"><article className="product-card card-peach" data-reveal><span className="product-number">01 / COMING SOON</span><Bottle tone="cream"/><div className="product-info"><div><p>THE ARANYA COLLECTION</p><h3>Everyday milk</h3></div><span className="product-arrow"><ArrowUpRight/></span></div></article><article className="product-card card-lilac" data-reveal><span className="product-number">02 / COMING SOON</span><Bottle tone="berry" size="pack-small"/><div className="product-info"><div><p>THE ARANYA COLLECTION</p><h3>Something lovely</h3></div><span className="product-arrow"><ArrowUpRight/></span></div></article></div><p className="placeholder-note">Illustrative packaging preview — final product range and specifications to be confirmed.</p></section>
   <section id="quality" className="quality section-pad"><div className="quality-stamp" data-reveal>MADE<br/>WITH<br/><i>care</i></div><div className="quality-copy" data-reveal><p className="eyebrow">04 — The details matter</p><h2 className="display">Trust is in<br/>the <em>details.</em></h2><p className="body-copy">We’ll share verified information about quality, handling and standards here. Until then, we’ll leave the promises to the facts.</p><a className="text-link" href="#contact">Ask us a question <ArrowUpRight size={16}/></a></div><div className="quality-foot">NO CLAIMS WITHOUT THE DETAILS <span>✳</span></div></section>
   <section id="contact" className="contact section-pad"><div className="contact-orb"/><div className="contact-content" data-reveal><p className="eyebrow">A good thing starts with hello</p><h2 className="display">Let’s make<br/>room for <em>good.</em></h2><p>Official contact and ordering information will be added here.</p><a href="mailto:" className="button button-light" onClick={e=>{e.preventDefault();document.getElementById('contact-note').focus();}}>Get in touch <ArrowUpRight size={17}/></a><label id="contact-note" tabIndex="-1" className="contact-note">Contact details coming soon</label></div></section>
- </main><footer className="footer"><div><Logo className="footer-logo"/><p>Nature’s goodness in every drop.</p></div><nav>{links.map(([l,h])=><a key={h} href={h}>{l}</a>)}</nav><span>© {new Date().getFullYear()} Aranya · Brand details to be confirmed</span></footer></div>
+ </main><footer className="footer"><div><Logo className="footer-logo"/><p>Nature’s goodness in every drop.</p></div><nav>{links.map(([href,label])=><a key={href} href={href}>{label}</a>)}</nav><span>© {new Date().getFullYear()} Aranya · Brand details to be confirmed</span></footer></div>
 }
 
 export default function App(){
  const path=window.location.pathname.replace(/\/$/,'') || '/';
- if(path !== '/' && path !== '/index.html') return <PageRoute path={path}/>;
+ if(path !== '/' && path !== '/index.html') {
+  if(!PAGE_PATHS.some(([href])=>href===path)) { window.location.replace('/'); return null; }
+  return <PageRoute path={path}/>;
+ }
  return <HomePage/>;
 }

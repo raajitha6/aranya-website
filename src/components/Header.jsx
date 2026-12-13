@@ -18,6 +18,10 @@ export default function Header({ onNavigate, activeSection = '#hero' }) {
   }, []);
 
   const handleLinkClick = (e, href) => {
+    if (href.startsWith('/')) {
+      setMenuOpen(false);
+      return;
+    }
     e.preventDefault();
     setMenuOpen(false);
     if (onNavigate) {
