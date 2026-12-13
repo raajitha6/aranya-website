@@ -46,26 +46,16 @@ export type Pose = {
   opacity: number;
 };
 
-export function pose(p: number, i: number, reduced: boolean): Pose {
+export function pose(p: number, i: number): Pose {
   const enter = i === 0 ? 1 : clamp(p - (i - 1), 0, 1);
   const depth = clamp(p - i, 0, 3);
-  if (reduced) {
-    return {
-      y: 0,
-      scale: 1,
-      rx: 0,
-      rz: 0,
-      shade: Math.min(depth, 1) * 0.5,
-      opacity: enter >= 1 ? 1 : enter,
-    };
-  }
   const e = easeOut(enter);
   return {
-    y: (1 - e) * 130 - depth * 3.2,
-    scale: (1 - depth * 0.07) * (0.9 + 0.1 * e),
-    rx: (1 - e) * 22 - depth * 9,
-    rz: (1 - e) * (i % 2 ? 5 : -5),
-    shade: Math.min(depth, 2) * 0.34,
+    y: (1 - e) * 118 - depth * 4.5,
+    scale: (1 - depth * 0.065) * (0.88 + 0.12 * e),
+    rx: (1 - e) * 28 - depth * 11,
+    rz: (1 - e) * (i % 2 ? 6 : -6),
+    shade: Math.min(depth, 2) * 0.3,
     opacity: depth > 2.6 ? clamp((3 - depth) / 0.4, 0, 1) : 1,
   };
 }
@@ -90,7 +80,7 @@ const CSS =
   `.tss-count b{font-weight:700;color:#ff5700;font-size:22px;letter-spacing:0}` +
   `.tss-rail{width:90px;height:2px;border-radius:2px;background:rgba(255,241,214,.2);overflow:hidden}` +
   `.tss-rail i{display:block;height:100%;width:100%;background:#ff5700;transform-origin:0 50%;transform:scaleX(0)}` +
-  `.tss-deck{position:relative;flex:1;width:100%;max-width:1160px;margin:clamp(14px,3vh,34px) auto 0;min-height:0}` +
+  `.tss-deck{position:relative;flex:1;width:100%;max-width:1160px;margin:clamp(14px,3vh,34px) auto 0;min-height:0;perspective:1400px;transform-style:preserve-3d}` +
   `.tss-card{position:absolute;inset:0;border-radius:30px;overflow:hidden;transform-origin:50% 0;will-change:transform;backface-visibility:hidden;background:#0e0418;color:#fffaf0;` +
   `box-shadow:0 1px 0 rgba(255,255,255,.16) inset,0 0 0 1px rgba(255,241,214,.08),0 50px 90px -40px rgba(8,2,16,.65),0 18px 40px -20px rgba(8,2,16,.5)}` +
   `.tss-card>img,.tss-card>video{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;display:block;transform:scale(1.04)}` +
@@ -164,19 +154,22 @@ export default function TiltStackScroll({
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     let reduced = mq.matches;
     let last = -1;
-    let p = 0;
+    let targetP = 0;
+    let renderP = 0;
+    let rafId = 0;
+    let lastTime = performance.now();
 
-    const paint = () => {
+    const paint = (pVal: number) => {
       for (let i = 0; i < n; i++) {
         const el = els.current[i];
         if (!el) continue;
-        const q = pose(p, i, reduced);
+        const q = pose(pVal, i);
         el.style.transform = toTransform(q);
         el.style.opacity = String(q.opacity);
         const sh = shades.current[i];
         if (sh) sh.style.opacity = String(q.shade);
       }
-      const idx = clamp(Math.round(p), 0, Math.max(0, n - 1));
+      const idx = clamp(Math.round(pVal), 0, Math.max(0, n - 1));
       if (idx !== last) {
         last = idx;
         setActiveIndex(idx);
@@ -186,8 +179,23 @@ export default function TiltStackScroll({
       }
       if (rail.current) {
         rail.current.style.transform =
-          'scaleX(' + (n > 1 ? p / (n - 1) : 1).toFixed(4) + ')';
+          'scaleX(' + (n > 1 ? pVal / (n - 1) : 1).toFixed(4) + ')';
       }
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      const diff = targetP - renderP;
+      if (Math.abs(diff) > 0.0005) {
+        const factor = 1 - Math.exp(-14 * dt);
+        renderP += diff * factor;
+        if (Math.abs(targetP - renderP) <= 0.0005) {
+          renderP = targetP;
+        }
+        paint(renderP);
+      }
+      rafId = requestAnimationFrame(tick);
     };
 
     const trigger = ScrollTrigger.create({
@@ -195,8 +203,7 @@ export default function TiltStackScroll({
       start: 'top top',
       end: 'bottom bottom',
       onUpdate: (self) => {
-        p = self.progress * Math.max(n - 1, 0);
-        paint();
+        targetP = self.progress * Math.max(n - 1, 0);
       },
       snap:
         snap && !reduced && n > 1
@@ -208,7 +215,8 @@ export default function TiltStackScroll({
             }
           : undefined,
     });
-    paint();
+    paint(0);
+    rafId = requestAnimationFrame(tick);
 
     const ctx = gsap.context(() => {
       if (reduced) return;
@@ -218,24 +226,24 @@ export default function TiltStackScroll({
       if (els.current[0]) {
         intro.from(
           els.current[0],
-          { yPercent: 16, rotateX: 14, scale: 0.94, opacity: 0, duration: 1.2, clearProps: 'rotateX' },
+          { yPercent: 16, rotateX: 18, scale: 0.92, opacity: 0, duration: 1.2, clearProps: 'rotateX' },
           0.18
         );
       }
-      intro.eventCallback('onComplete', paint);
+      intro.eventCallback('onComplete', () => paint(renderP));
     });
 
     const onChange = () => {
       reduced = mq.matches;
-      paint();
+      paint(renderP);
     };
     mq.addEventListener('change', onChange);
 
     return () => {
       mq.removeEventListener('change', onChange);
+      cancelAnimationFrame(rafId);
       trigger.kill();
       ctx.revert();
-      paint();
     };
   }, [n, snap]);
 
