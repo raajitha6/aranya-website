@@ -31,7 +31,7 @@ export default function FinalCTA() {
               trigger: root,
               start: 'top bottom',
               end: 'top 62%',
-              scrub: 0.35,
+              scrub: 0.6,
             },
           }
         );

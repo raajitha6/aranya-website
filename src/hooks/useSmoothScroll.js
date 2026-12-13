@@ -15,10 +15,15 @@ export function useSmoothScroll(enabled) {
       disconnect = undefined;
       if (!motion.matches) return;
 
-      const lenis = new Lenis({ smoothWheel: true });
+      const lenis = new Lenis({
+        smoothWheel: true,
+        lerp: 0.085,
+        wheelMultiplier: 0.95,
+      });
       const tick = (time) => lenis.raf(time * 1000);
       lenis.on('scroll', ScrollTrigger.update);
       gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
       registerLenisInstance(lenis);
 
       disconnect = () => {

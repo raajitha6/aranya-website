@@ -25,16 +25,16 @@ export default function DeliverySection() {
       mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
         gsap.fromTo(
           photo,
-          { scale: 1.09, yPercent: -4 },
+          { scale: 1.1, yPercent: -5 },
           {
-            scale: 1.01,
-            yPercent: 4,
+            scale: 1.0,
+            yPercent: 5,
             ease: 'none',
             scrollTrigger: {
               trigger: root,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.35,
+              scrub: 0.6,
             },
           }
         );
@@ -49,7 +49,7 @@ export default function DeliverySection() {
               trigger: root,
               start: 'top bottom',
               end: 'bottom top',
-              scrub: 0.35,
+              scrub: 0.6,
             },
           }
         );
