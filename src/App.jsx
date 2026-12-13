@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { ArrowDown, ArrowUpRight, Menu, X, Milk, Leaf, Sparkles, MoveRight } from 'lucide-react';
 import { BRAND } from './data/brand';
+import PageRoute from './pages/PageRoute';
 import './styles/index.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -17,7 +18,7 @@ function Header({active}) {
  return <header className="site-header"><a href="#home" aria-label="Aranya home"><Logo/></a><button className="menu-toggle" onClick={()=>setOpen(!open)} aria-label={open?'Close menu':'Open menu'} aria-expanded={open}>{open?<X/>:<Menu/>}</button><nav className={open?'nav nav-open':'nav'}>{links.map(([label,href])=><a key={href} className={active===href?'nav-active':''} href={href} onClick={()=>setOpen(false)}>{label}</a>)}<a className="nav-contact" href="#contact" onClick={()=>setOpen(false)}>Let’s talk <ArrowUpRight size={15}/></a></nav></header>
 }
 
-function App(){
+function HomePage(){
  const [active,setActive]=useState('#home'); const root=useRef(null);
  useEffect(()=>{
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -44,4 +45,9 @@ function App(){
   <section id="contact" className="contact section-pad"><div className="contact-orb"/><div className="contact-content" data-reveal><p className="eyebrow">A good thing starts with hello</p><h2 className="display">Let’s make<br/>room for <em>good.</em></h2><p>Official contact and ordering information will be added here.</p><a href="mailto:" className="button button-light" onClick={e=>{e.preventDefault();document.getElementById('contact-note').focus();}}>Get in touch <ArrowUpRight size={17}/></a><label id="contact-note" tabIndex="-1" className="contact-note">Contact details coming soon</label></div></section>
  </main><footer className="footer"><div><Logo className="footer-logo"/><p>Nature’s goodness in every drop.</p></div><nav>{links.map(([l,h])=><a key={h} href={h}>{l}</a>)}</nav><span>© {new Date().getFullYear()} Aranya · Brand details to be confirmed</span></footer></div>
 }
-export default App;
+
+export default function App(){
+ const path=window.location.pathname.replace(/\/$/,'') || '/';
+ if(path !== '/' && path !== '/index.html') return <PageRoute path={path}/>;
+ return <HomePage/>;
+}
