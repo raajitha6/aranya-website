@@ -181,11 +181,6 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
 
   // Animation loop: render only when target frame changes
   useEffect(() => {
-    if (isReducedMotion) {
-      drawFrame(0, true);
-      return;
-    }
-
     let rafId = 0;
     const tick = () => {
       if (drawnFrameRef.current !== targetFrameRef.current) {
@@ -195,82 +190,124 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [drawFrame, isReducedMotion]);
+  }, [drawFrame]);
 
-  // GSAP intro logo reveal + ScrollTrigger 300-frame scrub & card expansion
+  // GSAP intro logo reveal + ScrollTrigger 25-frame scrub (works in all motion modes)
   useGSAP(
     () => {
-      if (isReducedMotion) return;
       const track = trackRef.current;
       const card = cardRef.current;
       const copy = copyRef.current;
       if (!track || !card || !copy) return;
 
-      const mm = gsap.matchMedia();
+      const ctx = gsap.context(() => {
+        if (!isReducedMotion) {
+          gsap.set(card, { scale: 0.78, borderRadius: '24px' });
+          gsap.set(copy, { opacity: 0, y: 24 });
 
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // Initial centered compact composition while logo plays
-        gsap.set(card, { scale: 0.78, borderRadius: '24px' });
-        gsap.set(copy, { opacity: 0, y: 24 });
+          const introTl = gsap.timeline({
+            onComplete: () => {
+              logoDismissedRef.current = true;
+            },
+          });
 
-        const introTl = gsap.timeline({
-          onComplete: () => {
-            logoDismissedRef.current = true;
-          },
-        });
+          if (logoOverlayRef.current) {
+            introTl
+              .fromTo(
+                logoOverlayRef.current,
+                { opacity: 0, scale: 0.95 },
+                { opacity: 1, scale: 1, duration: 1.0, ease: 'power2.out' }
+              )
+              .to(logoOverlayRef.current, { opacity: 1, duration: 1.1 })
+              .to(logoOverlayRef.current, { opacity: 0, scale: 1.04, duration: 0.85, ease: 'power2.inOut' });
+          }
 
-        if (logoOverlayRef.current) {
-          introTl
-            .fromTo(
-              logoOverlayRef.current,
-              { opacity: 0, scale: 0.95 },
-              { opacity: 1, scale: 1, duration: 1.0, ease: 'power2.out' }
-            )
-            .to(logoOverlayRef.current, { opacity: 1, duration: 1.1 })
-            .to(logoOverlayRef.current, { opacity: 0, scale: 1.04, duration: 0.85, ease: 'power2.inOut' });
-        }
+          introTl.to(copy, { opacity: 1, y: 0, duration: 0.85, ease: 'power3.out' }, '-=0.2');
+          if (scrollCueRef.current) {
+            introTl.fromTo(
+              scrollCueRef.current,
+              { opacity: 0, y: 10 },
+              { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' },
+              '<'
+            );
+          }
 
-        introTl.to(copy, { opacity: 1, y: 0, duration: 0.85, ease: 'power3.out' }, '-=0.2');
-        if (scrollCueRef.current) {
-          introTl.fromTo(
-            scrollCueRef.current,
-            { opacity: 0, y: 10 },
-            { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' },
-            '<'
-          );
-        }
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: track,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 0.6,
+              invalidateOnRefresh: true,
+              onUpdate: (self) => {
+                const p = self.progress;
+                const nextFrame = Math.min(
+                  TOTAL_FRAMES - 1,
+                  Math.max(0, Math.round(p * (TOTAL_FRAMES - 1)))
+                );
+                targetFrameRef.current = nextFrame;
 
-        const tl = gsap.timeline({
-          scrollTrigger: {
+                if (progressBarRef.current) {
+                  progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
+                }
+
+                if (p > 0.015 && !logoDismissedRef.current) {
+                  logoDismissedRef.current = true;
+                  introTl.kill();
+                  if (logoOverlayRef.current) {
+                    gsap.to(logoOverlayRef.current, { opacity: 0, duration: 0.2 });
+                  }
+                  if (p < 0.12) {
+                    gsap.to(copy, { opacity: 1, y: 0, duration: 0.25 });
+                  }
+                }
+                if (scrollCueRef.current) {
+                  scrollCueRef.current.style.opacity = p > 0.06 ? '0' : '';
+                }
+              },
+              onLeave: (self) => {
+                if (
+                  completedOnceRef.current ||
+                  self.scroll() < 100 ||
+                  track.offsetHeight < window.innerHeight * 2
+                ) {
+                  return;
+                }
+                completedOnceRef.current = true;
+                onComplete();
+              },
+            },
+          });
+
+          tl.to(card, { scale: 1, borderRadius: '0px', ease: 'power2.out', duration: 0.28 }, 0);
+          tl.to(copy, { y: -90, opacity: 0, ease: 'power1.in', duration: 0.22 }, 0.04);
+          tl.to({}, { duration: 0.65 }, 0.28);
+          tl.to(card, { opacity: 0.15, ease: 'none', duration: 0.07 }, 0.93);
+        } else {
+          // Reduced motion: full-bleed canvas without zoom/float, still scrubs all 25 frames on scroll
+          gsap.set(card, { scale: 1, borderRadius: '0px', opacity: 1 });
+          gsap.set(copy, { opacity: 1, y: 0 });
+          if (scrollCueRef.current) {
+            gsap.set(scrollCueRef.current, { opacity: 1, y: 0 });
+          }
+
+          ScrollTrigger.create({
             trigger: track,
             start: 'top top',
             end: 'bottom bottom',
-            scrub: 0.6,
+            scrub: true,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
               const p = self.progress;
-              const nextFrame = Math.min(
+              targetFrameRef.current = Math.min(
                 TOTAL_FRAMES - 1,
                 Math.max(0, Math.round(p * (TOTAL_FRAMES - 1)))
               );
-              targetFrameRef.current = nextFrame;
-
               if (progressBarRef.current) {
                 progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
               }
-
-              if (p > 0.015 && !logoDismissedRef.current) {
-                logoDismissedRef.current = true;
-                introTl.kill();
-                if (logoOverlayRef.current) {
-                  gsap.to(logoOverlayRef.current, { opacity: 0, duration: 0.2 });
-                }
-                if (p < 0.12) {
-                  gsap.to(copy, { opacity: 1, y: 0, duration: 0.25 });
-                }
-              }
-              if (scrollCueRef.current) {
-                scrollCueRef.current.style.opacity = p > 0.06 ? '0' : '';
+              if (copy) {
+                copy.style.opacity = p > 0.12 ? '0' : '1';
               }
             },
             onLeave: (self) => {
@@ -284,62 +321,14 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
               completedOnceRef.current = true;
               onComplete();
             },
-          },
-        });
-
-        // Expand compact factory canvas card -> full-screen immersive view
-        tl.to(card, { scale: 1, borderRadius: '0px', ease: 'power2.out', duration: 0.28 }, 0);
-        // Move opening typography away smoothly as factory enters
-        tl.to(copy, { y: -90, opacity: 0, ease: 'power1.in', duration: 0.22 }, 0.04);
-        // Scrub room for remaining frames + gentle fade into permanent homepage
-        tl.to({}, { duration: 0.65 }, 0.28);
-        tl.to(card, { opacity: 0.15, ease: 'none', duration: 0.07 }, 0.93);
+          });
+        }
       });
 
-      return () => mm.revert();
+      return () => ctx.revert();
     },
     { scope: containerRef, dependencies: [isReducedMotion, onComplete] }
   );
-
-  // Reduced-motion fallback: static Frame 0 + clear button to continue to homepage
-  if (isReducedMotion) {
-    return (
-      <section
-        aria-label="Aranya Dairy opening"
-        className="relative flex min-h-[100dvh] w-full flex-col justify-end overflow-hidden bg-[#0b100c]"
-      >
-        <div ref={cardRef} className="absolute inset-0 h-full w-full">
-          <canvas ref={canvasRef} className="h-full w-full block" />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0"
-            style={{
-              background:
-                'linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.28) 55%, rgba(0, 0, 0, 0.2) 100%)',
-            }}
-          />
-        </div>
-
-        <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 pb-16 sm:px-10 lg:px-16">
-          <img src="/home/aranya-logo.webp" alt="Aranya" className="mb-6 h-12 w-auto sm:h-14" />
-          <h1 className="font-display text-[clamp(2.4rem,5vw,4.5rem)] font-bold leading-[1.04] text-[#fffaf0]">
-            A Journey Begins Here.
-          </h1>
-          <p className="mt-4 max-w-xl text-base text-[#fffaf0]/88 sm:text-lg">
-            Discover the care, people and process behind every drop of Aranya.
-          </p>
-          <button
-            type="button"
-            onClick={onComplete}
-            className="mt-7 inline-flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-full bg-[#ff5700] px-7 py-3 text-sm font-bold text-white transition-colors hover:bg-[#e14d00]"
-          >
-            <span>Enter Aranya</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <div ref={containerRef} className="relative w-full bg-[#0b100c]">
@@ -396,7 +385,7 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
             </div>
           </div>
 
-          {/* Subtle Scroll Cue + Progress Line */}
+          {/* Subtle Scroll Cue + Skip Control */}
           <div
             ref={scrollCueRef}
             aria-hidden="true"
@@ -405,8 +394,21 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
             <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-[#fffaf0]/80">
               Scroll to enter
             </span>
-            <ChevronDown className="h-4 w-4 animate-bounce text-[#ff8c4a]" />
+            <ChevronDown className={`h-4 w-4 text-[#ff8c4a] ${isReducedMotion ? '' : 'animate-bounce'}`} />
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (completedOnceRef.current) return;
+              completedOnceRef.current = true;
+              onComplete();
+            }}
+            className="absolute bottom-5 right-5 z-30 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-[#fffaf0]/30 bg-[#0b100c]/60 px-4 py-1.5 text-xs font-semibold text-[#fffaf0]/90 backdrop-blur-sm transition-colors hover:bg-[#ff5700] hover:border-[#ff5700] hover:text-white"
+          >
+            <span>Skip Intro</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
 
           <div
             aria-hidden="true"
