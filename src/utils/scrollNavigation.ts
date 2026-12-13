@@ -36,20 +36,27 @@ export function scrollToSection(
     process: 4,
   };
 
+  const tiltTrack = document.querySelector<HTMLElement>('[data-tilt-track]');
   const track = document.querySelector<HTMLElement>('.video-intro-track');
-  const resolvedId = id in introIndices && !track ? 'hero' : id;
-  const target = document.getElementById(resolvedId);
-  if (!target) return;
+  const resolvedId = id in introIndices && !track && !tiltTrack ? 'hero' : id;
+  const finalTarget = document.getElementById(resolvedId);
+  if (!finalTarget) return;
 
-  const beatProgress = target.dataset.beatProgress;
-  const stage = target.closest<HTMLElement>('.factory__stage');
-  const anchor = stage ?? target;
+  const tiltIndexAttr = finalTarget.dataset.tiltIndex;
+  const beatProgress = finalTarget.dataset.beatProgress;
+  const stage = finalTarget.closest<HTMLElement>('.factory__stage');
+  const anchor = stage ?? finalTarget;
   const factory = ScrollTrigger.getById('factory-tour');
   const pinned = beatProgress !== undefined && factory && factory.end > factory.start;
   const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let destination: number;
-  if (id in introIndices && track && !isReduced) {
+  if (tiltTrack && tiltIndexAttr !== undefined) {
+    const tiltCards = tiltTrack.querySelectorAll('[data-tilt-index]').length;
+    const tiltTop = tiltTrack.getBoundingClientRect().top + window.scrollY;
+    const travel = Math.max(0, tiltTrack.offsetHeight - window.innerHeight);
+    destination = tiltTop + (tiltCards > 1 ? (Number(tiltIndexAttr) / (tiltCards - 1)) * travel : 0);
+  } else if (id in introIndices && track && !isReduced) {
     const trackTop = track.getBoundingClientRect().top + window.scrollY;
     const travel = Math.max(0, track.offsetHeight - window.innerHeight);
     destination = trackTop + (introIndices[id] / 4) * travel;
@@ -61,14 +68,14 @@ export function scrollToSection(
 
   const moveFocus = () => {
     if (stage && beatProgress !== undefined) {
-      stage.dispatchEvent(new CustomEvent('factory-navigate', { detail: Number(target.dataset.factoryBeat) }));
+      stage.dispatchEvent(new CustomEvent('factory-navigate', { detail: Number(finalTarget.dataset.factoryBeat) }));
     }
     if (!focus) return;
     requestAnimationFrame(() => {
-      const heading = target.matches('article')
-        ? target.querySelector<HTMLElement>('h3')
-        : target.querySelector<HTMLElement>('h1, h2');
-      const element = heading ?? target;
+      const heading = finalTarget.matches('article')
+        ? finalTarget.querySelector<HTMLElement>('h3')
+        : finalTarget.querySelector<HTMLElement>('h1, h2');
+      const element = heading ?? finalTarget;
       element.tabIndex = -1;
       element.focus({ preventScroll: true });
     });
