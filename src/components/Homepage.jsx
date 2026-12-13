@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ParallaxIntroSequence } from '@/components/ui/parallax-scrolling';
+import { HeroScrub } from '@/components/ui/hero-scrub';
+import { VIDEO_MANIFEST } from '../data/videoManifest';
 import { useSmoothScroll } from '../hooks/useSmoothScroll';
-import { scrollToSection } from '../utils/scrollNavigation';
+import { StoryPlaybackProvider } from '../hooks/useStoryPlayback';
+import { compensateIntroCollapse } from '../utils/scrollNavigation';
 import DeliverySection from './DeliverySection';
+import FactoryTourSection from './FactoryTourSection';
 import FamilySection from './FamilySection';
 import FinalCTA from './FinalCTA';
+import HeroSection from './HeroSection';
 import ProductCollection from './ProductCollection';
 import SiteNavigation from './SiteNavigation';
 import StoryProgress from './StoryProgress';
+import VideoStorySection from './VideoStorySection';
 
 export default function Homepage() {
   const rootRef = useRef(null);
@@ -29,45 +34,18 @@ export default function Homepage() {
       ScrollTrigger.refresh();
     }, 120);
 
-    const onHashChange = () => {
-      if (introCompleted && window.location.hash && window.location.hash !== '#') {
-        scrollToSection(window.location.hash, { immediate: true, focus: false });
-      }
-    };
-
-    window.addEventListener('hashchange', onHashChange);
     return () => {
       window.clearTimeout(timer);
-      window.removeEventListener('hashchange', onHashChange);
     };
   }, [introCompleted]);
 
-  useEffect(() => {
-    if (!introCompleted) return;
-    const sectionIds = ['hero', 'products', 'delivery', 'story', 'final-cta'];
-    const els = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
-    if (!els.length) return;
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible?.target?.id) {
-          setActiveSectionId(visible.target.id);
-        }
-      },
-      { threshold: [0.25, 0.5], rootMargin: '-15% 0px -35% 0px' }
-    );
-
-    els.forEach((el) => io.observe(el));
-    return () => io.disconnect();
-  }, [introCompleted]);
-
-  const handleIntroComplete = () => {
+  const handleIntroComplete = useCallback(() => {
     setIntroCompleted(true);
-    setActiveSectionId('products');
-  };
+    setActiveSectionId('hero');
+    requestAnimationFrame(() => {
+      compensateIntroCollapse(window.scrollY);
+    });
+  }, []);
 
   if (!introCompleted) {
     return (
@@ -76,11 +54,7 @@ export default function Homepage() {
           Skip to main content
         </a>
         <main id="main-content" tabIndex={-1}>
-          <ParallaxIntroSequence
-            introCompleted={false}
-            onIntroComplete={handleIntroComplete}
-            onChapterChange={setActiveSectionId}
-          />
+          <HeroScrub onComplete={handleIntroComplete} />
         </main>
       </div>
     );
@@ -95,17 +69,58 @@ export default function Homepage() {
       <SiteNavigation activeSectionId={activeSectionId} />
       <StoryProgress activeSectionId={activeSectionId} />
 
-      <main id="main-content" tabIndex={-1}>
-        <ParallaxIntroSequence
-          introCompleted
-          onIntroComplete={handleIntroComplete}
-          onChapterChange={setActiveSectionId}
-        />
-        <ProductCollection />
-        <DeliverySection />
-        <FamilySection />
-      </main>
+      <StoryPlaybackProvider rootRef={rootRef} onChapterChange={setActiveSectionId}>
+        <main id="main-content" tabIndex={-1}>
+          <div className="film-reel">
+            {/* Scene 01 — Permanent Drone Hero */}
+            <HeroSection />
 
+            {/* Scene 02 — The Source */}
+            <VideoStorySection
+              id="farm"
+              eyebrow="THE SOURCE"
+              headline="Goodness Begins at the Source."
+              supportingCopy="Every journey begins with the people and care behind the milk."
+              asset={VIDEO_MANIFEST.farmerMilking}
+              motionStyle="reveal"
+            />
+
+            {/* Scene 03 — The Journey */}
+            <VideoStorySection
+              id="transport"
+              eyebrow="THE JOURNEY"
+              headline="Collected with Care. Moved with Purpose."
+              supportingCopy="Follow the journey as milk moves from its source towards the next stage."
+              asset={VIDEO_MANIFEST.farmTransport}
+              motionStyle="tracking"
+            />
+
+            {/* Scene 04 — The Arrival */}
+            <VideoStorySection
+              id="receiving"
+              eyebrow="THE ARRIVAL"
+              headline="Every Journey Has a Destination."
+              supportingCopy="At our facility, the next stage of the journey begins."
+              asset={VIDEO_MANIFEST.vehicleUnloading}
+              motionStyle="arrival"
+            />
+          </div>
+
+          {/* Scene 05 — The Process: Inside the Facility */}
+          <FactoryTourSection />
+
+          {/* Scene 06 — Interactive 3D Milk Product Showcase */}
+          <ProductCollection />
+
+          {/* Scene 07 — Hyderabad Delivery */}
+          <DeliverySection />
+
+          {/* Scene 08 — Everyday Aranya */}
+          <FamilySection />
+        </main>
+      </StoryPlaybackProvider>
+
+      {/* Scene 09 — Final Brand Experience & Footer */}
       <FinalCTA />
     </div>
   );

@@ -1,13 +1,8 @@
 import { STORY_CHAPTERS } from '../data/homepageData';
 import { scrollToSection } from '../utils/scrollNavigation';
 
-const INTRO_IDS = new Set(['hero', 'farm', 'transport', 'receiving', 'process']);
-const PERMANENT_PROGRESS_IDS = new Set(['hero', 'products', 'delivery', 'story', 'final-cta']);
-
 export default function StoryProgress({ activeSectionId }) {
-  if (INTRO_IDS.has(activeSectionId)) return null;
-
-  const visibleChapters = STORY_CHAPTERS.filter((c) => PERMANENT_PROGRESS_IDS.has(c.id));
+  const visibleChapters = STORY_CHAPTERS;
   const foundIndex = visibleChapters.findIndex((c) => c.id === activeSectionId);
   const currentIndex = foundIndex >= 0 ? foundIndex : 0;
 

@@ -7,13 +7,11 @@ import { NAV_ITEMS } from '../data/homepageData';
 import { scrollToSection } from '../utils/scrollNavigation';
 import BrandLogo from './BrandLogo';
 
-const PERMANENT_NAV_HREFS = new Set(['#hero', '#products', '#delivery', '#story']);
-
 export default function SiteNavigation({ activeSectionId }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const toggleBtnRef = useRef(null);
-  const visibleNavItems = NAV_ITEMS.filter((item) => PERMANENT_NAV_HREFS.has(item.href));
+  const visibleNavItems = NAV_ITEMS;
 
   const whatsappHref = enquiryUrl();
   const headerRef = useRef(null);
