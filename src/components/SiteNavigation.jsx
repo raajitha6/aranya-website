@@ -41,19 +41,19 @@ export default function SiteNavigation({ activeSectionId }) {
   };
 
   const navActiveMap = {
-    hero: '#hero',
-    farm: '#farm',
-    transport: '#farm',
-    receiving: '#process',
-    'factory-receiving': '#process',
-    process: '#process',
-    quality: '#quality',
-    packaging: '#process',
-    dispatch: '#process',
-    delivery: '#delivery',
-    story: '#story',
-    products: '#products',
-    'final-cta': '#story',
+    hero: '/',
+    farm: '/our-farm',
+    transport: '/our-farm',
+    receiving: '/our-process',
+    'factory-receiving': '/our-process',
+    process: '/our-process',
+    quality: '/our-process',
+    packaging: '/our-process',
+    dispatch: '/our-process',
+    delivery: '/delivery-areas',
+    story: '/our-story',
+    products: '/products',
+    'final-cta': '/our-story',
   };
   const currentNavHref = navActiveMap[activeSectionId] ?? '#hero';
 

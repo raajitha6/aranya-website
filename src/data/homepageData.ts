@@ -1,6 +1,6 @@
 export interface NavItem {
   label: string;
-  href: `#${string}`;
+  href: string;
 }
 
 export interface ChapterIndexItem {
@@ -26,12 +26,12 @@ export interface ProductItem {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { label: 'Home', href: '#hero' },
-  { label: 'Our Farm', href: '#farm' },
-  { label: 'Our Process', href: '#process' },
-  { label: 'Products', href: '#products' },
-  { label: 'Hyderabad Delivery', href: '#delivery' },
-  { label: 'Our Story', href: '#story' },
+  { label: 'Home', href: '/' },
+  { label: 'Our Farm', href: '/our-farm' },
+  { label: 'Our Process', href: '/our-process' },
+  { label: 'Products', href: '/products' },
+  { label: 'Hyderabad Delivery', href: '/delivery-areas' },
+  { label: 'Our Story', href: '/our-story' },
 ];
 
 export const STORY_CHAPTERS: readonly ChapterIndexItem[] = [
