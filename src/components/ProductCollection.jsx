@@ -3,6 +3,7 @@ import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import AranyaMilkShowcase from './ui/aranya-milk-showcase';
+import CurvedDivider from './CurvedDivider';
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -124,16 +125,18 @@ export default function ProductCollection() {
       id="products"
       ref={sectionRef}
       aria-labelledby="products-title"
-      className="relative overflow-hidden bg-[#2a0749] text-[#fff1d6]"
+      className="relative overflow-hidden bg-[#fffbf4] pt-14 text-[#19042c] sm:pt-20"
     >
-      {/* Layer 4: Subtle Amarklor Violet atmospheric radial lighting */}
+      <CurvedDivider position="top" fill="#fffbf4" variant="wave-up" />
+
+      {/* Layer 4: Subtle warm cream & milk-pearl atmospheric lighting */}
       <div
         data-parallax-atmosphere
         aria-hidden="true"
         className="pointer-events-none absolute inset-[-10%] will-change-transform"
         style={{
           background:
-            'radial-gradient(ellipse at 68% 45%, rgba(84, 13, 145, 0.92) 0%, rgba(42, 7, 73, 0.72) 55%, rgba(25, 4, 44, 0.95) 100%)',
+            'radial-gradient(ellipse at 52% 48%, rgba(255, 241, 214, 0.85) 0%, rgba(255, 251, 244, 0.92) 55%, #fffbf4 100%)',
         }}
       />
 

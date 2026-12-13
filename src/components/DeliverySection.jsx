@@ -116,15 +116,22 @@ export default function DeliverySection() {
       id="delivery"
       ref={sectionRef}
       aria-labelledby="delivery-title"
-      className="relative overflow-hidden bg-[#fffaf0] text-[#19042c]"
+      className="relative overflow-hidden bg-[#fffbf4] px-4 py-8 text-[#fff1d6] sm:px-8 sm:py-12 lg:px-14"
     >
-      <div className="mx-auto grid w-full max-w-[1680px] grid-cols-1 items-stretch lg:grid-cols-12">
-        <div className="relative min-h-[280px] overflow-hidden sm:min-h-[360px] lg:col-span-6 lg:min-h-[520px]">
+      <div
+        className="relative mx-auto grid w-full max-w-[1520px] grid-cols-1 items-center overflow-hidden rounded-[28px] border border-[#540d91]/30 shadow-[0_24px_60px_rgba(25,4,44,0.18)] lg:grid-cols-12"
+        style={{
+          background:
+            'linear-gradient(105deg, #19042c 0%, #2a0749 48%, #410970 100%)',
+        }}
+      >
+        {/* Left: Charminar dusk image blending smoothly into deep violet */}
+        <div className="relative h-[220px] overflow-hidden sm:h-[260px] lg:col-span-3 lg:h-full lg:min-h-[240px]">
           <img
             ref={photoRef}
             src="/home/delivery.webp"
             srcSet="/home/delivery-small.webp 768w, /home/delivery.webp 1280w"
-            sizes="(max-width: 1023px) 100vw, 50vw"
+            sizes="(max-width: 1023px) 100vw, 25vw"
             width={1280}
             height={853}
             loading="lazy"
@@ -135,123 +142,140 @@ export default function DeliverySection() {
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-[-1px] hidden w-28 lg:block"
+            className="pointer-events-none absolute inset-y-0 right-[-1px] hidden w-24 lg:block"
             style={{
-              background: 'linear-gradient(to left, #fffaf0 12%, transparent 100%)',
+              background: 'linear-gradient(to left, #1d0533 10%, transparent 100%)',
             }}
           />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-16 lg:hidden"
             style={{
-              background: 'linear-gradient(to top, #fffaf0 14%, transparent 100%)',
+              background: 'linear-gradient(to top, #1d0533 14%, transparent 100%)',
             }}
           />
         </div>
 
+        {/* Center: Editorial Copy */}
         <div
           ref={copyRef}
-          className="flex flex-col justify-center px-6 py-12 sm:px-10 sm:py-16 lg:col-span-6 lg:px-14 lg:py-20 xl:pr-24"
+          className="flex flex-col justify-center px-6 pt-6 pb-4 sm:px-10 lg:col-span-5 lg:py-10 lg:pl-4 lg:pr-6"
         >
           <p
             data-delivery-reveal
-            className="mb-3 text-xs font-bold uppercase tracking-[0.24em] text-[#b33d00]"
+            className="mb-2 text-[11px] font-bold uppercase tracking-[0.26em] text-[#ff8c4a]"
           >
-            IN HYDERABAD
+            HYDERABAD DELIVERY
           </p>
 
           <h2
             id="delivery-title"
             data-delivery-reveal
-            className="font-display text-[clamp(2.25rem,4.1vw,4.1rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[#19042c]"
+            className="font-display text-[clamp(1.75rem,2.9vw,2.75rem)] font-bold leading-[1.06] tracking-[-0.02em] text-[#fffaf0]"
           >
-            Freshness,{' '}
-            <em className="block not-italic text-[#b33d00]">Closer to Home.</em>
+            Freshness at Your Doorstep.
           </h2>
 
           <p
             data-delivery-reveal
-            className="mt-4 max-w-md text-base leading-relaxed text-[#4b3a5a] sm:text-lg"
+            className="mt-2.5 max-w-md text-sm leading-relaxed text-[#fff1d6]/80 sm:text-base"
           >
-            Discover the Aranya experience across Hyderabad.
+            Now serving across Hyderabad — check your area or connect with our team directly.
           </p>
+        </div>
 
-          {DELIVERY_CONFIG.confirmed ? <form
-            data-delivery-reveal
-            onSubmit={handleSubmit}
-            noValidate
-            className="mt-7 max-w-lg rounded-2xl border border-[#540d91]/14 bg-white/90 p-5 shadow-[0_12px_34px_rgba(25,4,44,0.06)]"
-          >
-            <label
-              htmlFor="hyderabad-pincode"
-              className="flex items-center gap-2 text-sm font-bold text-[#19042c]"
-            >
-              <MapPin className="h-4 w-4 shrink-0 text-[#ff5700]" aria-hidden="true" />
-              <span>Check Delivery Availability</span>
-            </label>
+        {/* Right: Pill Pincode / Area Check + Molten Orange CTA */}
+        <div
+          data-delivery-reveal
+          className="flex flex-col justify-center px-6 pb-8 pt-2 sm:px-10 lg:col-span-4 lg:py-10 lg:pl-2 lg:pr-10"
+        >
+          {DELIVERY_CONFIG.confirmed ? (
+            <form onSubmit={handleSubmit} noValidate className="w-full">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                <div className="flex min-h-[48px] flex-1 items-center gap-2.5 rounded-full border border-[#fff1d6]/25 bg-[#120220]/65 px-4 focus-within:border-[#ff5700]">
+                  <MapPin className="h-4 w-4 shrink-0 text-[#ff8c4a]" aria-hidden="true" />
+                  <input
+                    id="hyderabad-pincode"
+                    name="postal-code"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={6}
+                    placeholder="Enter pincode (e.g. 500032)"
+                    value={pincode}
+                    aria-label="Enter Hyderabad pincode"
+                    aria-invalid={status === 'invalid'}
+                    aria-describedby="delivery-status-note"
+                    onChange={(e) => {
+                      setPincode(e.target.value);
+                      if (status !== 'idle') setStatus('idle');
+                    }}
+                    className="min-h-[44px] w-full min-w-0 bg-transparent text-sm text-[#fffaf0] placeholder:text-[#fff1d6]/55 focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex min-h-[48px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#ff5700] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_22px_rgba(255,87,0,0.3)] transition-colors hover:bg-[#e04c00]"
+                >
+                  <span>Check Availability</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </button>
+              </div>
 
-            <div className="mt-3 flex items-center gap-2 rounded-full border border-[#540d91]/25 bg-[#fffdf9] p-1.5 focus-within:border-[#ff5700]">
-              <input
-                id="hyderabad-pincode"
-                name="postal-code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="postal-code"
-                maxLength={6}
-                placeholder="Enter your 6-digit pincode (e.g. 500032)"
-                value={pincode}
-                aria-invalid={status === 'invalid'}
-                aria-describedby="delivery-status-note"
-                onChange={(e) => {
-                  setPincode(e.target.value);
-                  if (status !== 'idle') setStatus('idle');
-                }}
-                className="min-h-[44px] w-full min-w-0 bg-transparent px-4 text-sm text-[#19042c] placeholder:text-[#4b3a5a]/65 focus:outline-none"
-              />
-              <button
-                type="submit"
-                aria-label="Check delivery availability"
-                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#ff5700] text-[#19042c] transition-colors hover:bg-[#ff8c4a]"
+              <p
+                id="delivery-status-note"
+                role="status"
+                className={`mt-2.5 text-xs leading-snug ${
+                  status === 'invalid' ? 'font-semibold text-[#ff9f99]' : 'text-[#fff1d6]/75'
+                }`}
               >
-                <ArrowRight className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
+                {statusText[status]}
+              </p>
 
-            <p
-              id="delivery-status-note"
-              role="status"
-              className={`mt-2.5 text-sm leading-snug ${
-                status === 'invalid' ? 'font-semibold text-[#a12720]' : 'text-[#4b3a5a]'
-              }`}
-            >
-              {statusText[status]}
-            </p>
-
-            {whatsappCheckHref && (
+              {whatsappCheckHref && (
+                <a
+                  href={whatsappCheckHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-bold text-[#ff8c4a] underline decoration-[#ff8c4a]/40 underline-offset-4 hover:text-[#fffaf0]"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Ask about this pincode on WhatsApp</span>
+                </a>
+              )}
+            </form>
+          ) : whatsappCheckHref ? (
+            <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-start xl:flex-row xl:items-center">
+              <div className="flex min-h-[48px] flex-1 items-center gap-2.5 rounded-full border border-[#fff1d6]/25 bg-[#120220]/65 px-4">
+                <MapPin className="h-4 w-4 shrink-0 text-[#ff8c4a]" aria-hidden="true" />
+                <input
+                  id="hyderabad-pincode"
+                  name="postal-code"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="Enter pincode (e.g. 500032)"
+                  value={pincode}
+                  aria-label="Enter Hyderabad pincode"
+                  onChange={(e) => setPincode(e.target.value)}
+                  className="min-h-[44px] w-full min-w-0 bg-transparent text-sm text-[#fffaf0] placeholder:text-[#fff1d6]/55 focus:outline-none"
+                />
+              </div>
               <a
                 href={whatsappCheckHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-3 inline-flex min-h-[40px] items-center gap-2 text-sm font-bold text-[#b33d00] underline decoration-[#b33d00]/40 underline-offset-4 hover:text-[#ff5700]"
+                className="inline-flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-full bg-[#ff5700] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_22px_rgba(255,87,0,0.3)] transition-colors hover:bg-[#e04c00]"
               >
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                <span>Ask about this pincode on WhatsApp</span>
+                <span>Check Availability</span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </a>
-            )}
-          </form> : whatsappCheckHref ? (
-            <a
-              href={whatsappCheckHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-7 inline-flex min-h-[44px] items-center gap-2 font-bold text-[#b33d00] underline underline-offset-4"
-            >
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              Ask about delivery on WhatsApp
-            </a>
-          ) : <p className="mt-6 text-sm text-[#4b3a5a]">Online delivery checks are currently unavailable.</p>}
+            </div>
+          ) : (
+            <p className="text-sm text-[#fff1d6]/75">Online delivery checks are currently unavailable.</p>
+          )}
         </div>
       </div>
-
     </section>
   );
 }

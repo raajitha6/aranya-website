@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Droplets, Leaf, MessageCircle, ShieldCheck } from 'lucide-react';
 import { enquiryUrl } from '../../config/site';
 import { ARANYA_PRODUCTS, type AranyaProductSpec } from '../../data/aranyaProducts';
 import { scrollToSection } from '../../utils/scrollNavigation';
@@ -14,6 +14,13 @@ interface SplashParticle {
   life: number;
   maxLife: number;
 }
+
+const CRAFT_PILLARS = [
+  { icon: Droplets, label: 'Farm-Sourced Milk' },
+  { icon: ShieldCheck, label: 'Careful Handling' },
+  { icon: Leaf, label: 'Enclosed Processing' },
+  { icon: Clock, label: 'Everyday Freshness' },
+];
 
 const WAVE_COUNT = 18;
 const PARTICLE_COUNT = 8;
@@ -269,17 +276,17 @@ function AnimatedDairyVessel({
         cy="272"
         rx={isBowl ? 72 : 52}
         ry="10"
-        fill="rgba(16, 2, 28, 0.45)"
+        fill="rgba(25, 4, 44, 0.14)"
       />
 
       {/* Vessel Back Wall */}
       <path
         d={vesselClipPath}
-        fill={isBowl ? 'rgba(255, 241, 214, 0.18)' : 'rgba(255, 255, 255, 0.09)'}
+        fill={isBowl ? 'rgba(255, 241, 214, 0.55)' : 'rgba(255, 255, 255, 0.52)'}
         stroke={
           product.vessel === 'brass-jar'
-            ? 'rgba(255, 216, 128, 0.6)'
-            : 'rgba(255, 241, 214, 0.48)'
+            ? 'rgba(180, 128, 42, 0.65)'
+            : 'rgba(84, 13, 145, 0.26)'
         }
         strokeWidth="2"
       />
@@ -327,7 +334,7 @@ function AnimatedDairyVessel({
         fill="none"
         stroke={
           product.vessel === 'brass-jar'
-            ? 'rgba(255, 218, 138, 0.7)'
+            ? 'rgba(180, 128, 42, 0.72)'
             : 'rgba(255, 250, 240, 0.56)'
         }
         strokeWidth="1.8"
@@ -394,16 +401,16 @@ export default function AranyaMilkShowcase() {
     <div
       ref={containerRef}
       onKeyDown={handleKeyDown}
-      className="relative z-10 mx-auto grid w-full max-w-[1600px] grid-cols-1 items-center gap-10 px-6 py-16 sm:px-10 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:px-16 lg:py-24"
+      className="relative z-10 mx-auto grid w-full max-w-[1600px] grid-cols-1 items-center gap-10 px-6 py-12 sm:px-10 sm:py-16 lg:grid-cols-12 lg:gap-8 lg:px-14 lg:py-20"
     >
-      {/* Left Side: Product Selection List, Title, Description & CTA */}
+      {/* Left Column: Editorial Heading, Selector, Active Product & CTA */}
       <div
         data-parallax-copy
-        className="order-2 flex flex-col justify-center will-change-transform lg:order-1 lg:col-span-5"
+        className="order-2 flex flex-col justify-center will-change-transform lg:order-1 lg:col-span-4"
       >
         <p
           data-products-reveal
-          className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-[#c5ecff]"
+          className="mb-3 text-xs font-bold uppercase tracking-[0.25em] text-[#b33d00]"
         >
           THE COLLECTION
         </p>
@@ -411,10 +418,10 @@ export default function AranyaMilkShowcase() {
         <h2
           id="products-title"
           data-products-reveal
-          className="font-display text-[clamp(2.35rem,4.2vw,4.2rem)] font-bold leading-[1.02] tracking-[-0.03em] text-[#fffaf0]"
+          className="font-display text-[clamp(2.2rem,3.6vw,3.7rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[#19042c]"
         >
-          Goodness, Ready for{' '}
-          <em className="block not-italic text-[#ff8c4a]">Your Everyday.</em>
+          Goodness, Ready{' '}
+          <em className="block not-italic text-[#540d91]">for Every Home.</em>
         </h2>
 
         {/* Interactive Product Selector */}
@@ -422,7 +429,7 @@ export default function AranyaMilkShowcase() {
           role="tablist"
           aria-label="Aranya product selection"
           data-products-reveal
-          className="mt-7 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-2"
+          className="mt-6 grid grid-cols-2 gap-2"
         >
           {ARANYA_PRODUCTS.map((product, index) => {
             const isSelected = index === activeIndex;
@@ -433,16 +440,16 @@ export default function AranyaMilkShowcase() {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setActiveIndex(index)}
-                className={`flex min-h-[48px] cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+                className={`flex min-h-[44px] cursor-pointer items-center justify-between rounded-xl border px-3 py-2 text-left transition-all ${
                   isSelected
-                    ? 'border-[#ff5700] bg-[#ff5700]/18 text-[#fffaf0]'
-                    : 'border-[#fff1d6]/18 bg-[#19042c]/45 text-[#fff1d6]/78 hover:border-[#fff1d6]/45 hover:text-[#fffaf0]'
+                    ? 'border-[#ff5700] bg-[#ff5700]/12 text-[#19042c] shadow-[0_6px_18px_rgba(255,87,0,0.12)]'
+                    : 'border-[#540d91]/16 bg-white/75 text-[#4b3a5a] hover:border-[#540d91]/40 hover:text-[#19042c]'
                 }`}
               >
-                <span className="text-sm font-semibold">{product.shortLabel}</span>
+                <span className="text-xs font-bold sm:text-sm">{product.shortLabel}</span>
                 <span
                   className={`text-xs font-bold tabular-nums ${
-                    isSelected ? 'text-[#ff8c4a]' : 'text-[#fff1d6]/45'
+                    isSelected ? 'text-[#b33d00]' : 'text-[#4b3a5a]/50'
                   }`}
                 >
                   {product.number}
@@ -457,7 +464,7 @@ export default function AranyaMilkShowcase() {
           aria-live="polite"
           aria-atomic="true"
           data-products-reveal
-          className="mt-7 min-h-[120px]"
+          className="mt-6 min-h-[112px]"
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -467,13 +474,13 @@ export default function AranyaMilkShowcase() {
               exit={reducedMotion ? undefined : { opacity: 0, y: -10 }}
               transition={{ duration: 0.28 }}
             >
-              <h3 className="font-display text-3xl font-bold text-[#fffaf0] sm:text-4xl">
+              <h3 className="font-display text-2xl font-bold text-[#19042c] sm:text-3xl">
                 {activeProduct.name}
               </h3>
-              <p className="mt-1.5 text-base font-semibold text-[#c5ecff]">
+              <p className="mt-1 text-sm font-semibold text-[#540d91]">
                 {activeProduct.subtitle}
               </p>
-              <p className="mt-2.5 max-w-md text-base leading-relaxed text-[#fff1d6]/85">
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-[#4b3a5a] sm:text-base">
                 {activeProduct.description}
               </p>
             </motion.div>
@@ -483,7 +490,7 @@ export default function AranyaMilkShowcase() {
         {/* Navigation + Primary CTA */}
         <div
           data-products-reveal
-          className="mt-6 flex flex-wrap items-center gap-3"
+          className="mt-5 flex flex-wrap items-center gap-3"
         >
           <a
             href={whatsappHref || activeProduct.ctaAnchor}
@@ -495,7 +502,7 @@ export default function AranyaMilkShowcase() {
                 scrollToSection(activeProduct.ctaAnchor);
               }
             }}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#ff5700] px-6 py-3 text-sm font-bold text-[#19042c] transition-colors hover:bg-[#ff8c4a]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#ff5700] px-6 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(255,87,0,0.28)] transition-colors hover:bg-[#e04c00]"
           >
             {whatsappHref && <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />}
             <span>{whatsappHref ? `Enquire · ${activeProduct.shortLabel}` : activeProduct.ctaLabel}</span>
@@ -507,7 +514,7 @@ export default function AranyaMilkShowcase() {
               type="button"
               onClick={() => step(-1)}
               aria-label="Previous product"
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#fff1d6]/35 bg-[#19042c]/65 text-[#fff1d6] transition-colors hover:bg-[#fff1d6] hover:text-[#19042c]"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#540d91]/25 bg-white text-[#19042c] transition-colors hover:border-[#540d91] hover:bg-[#540d91] hover:text-white"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -515,7 +522,7 @@ export default function AranyaMilkShowcase() {
               type="button"
               onClick={() => step(1)}
               aria-label="Next product"
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#fff1d6]/35 bg-[#19042c]/65 text-[#fff1d6] transition-colors hover:bg-[#fff1d6] hover:text-[#19042c]"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#540d91]/25 bg-white text-[#19042c] transition-colors hover:border-[#540d91] hover:bg-[#540d91] hover:text-white"
             >
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -523,9 +530,9 @@ export default function AranyaMilkShowcase() {
         </div>
       </div>
 
-      {/* Right Side: Large 3D Product Visual + Live Liquid Vessel Stage */}
+      {/* Center Column: Large 3D Product Visual + Live Liquid Vessel Stage */}
       <div
-        className="order-1 lg:order-2 lg:col-span-7"
+        className="order-1 lg:order-2 lg:col-span-5"
         onPointerDown={(e) => {
           if (e.isPrimary && e.button === 0) {
             pointerStartRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -537,12 +544,18 @@ export default function AranyaMilkShowcase() {
         }}
         style={{ touchAction: 'pan-y pinch-zoom' }}
       >
-        <div className="relative mx-auto flex min-h-[300px] max-w-[740px] items-center justify-center gap-3 sm:min-h-[430px] sm:gap-8">
+        <div className="relative mx-auto flex min-h-[290px] max-w-[600px] items-center justify-center gap-3 sm:min-h-[410px] sm:gap-6">
+          {/* Soft cream milk-splash glow behind product & vessel */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-4 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.95)_0%,rgba(255,241,214,0.45)_55%,transparent_75%)] blur-xl"
+          />
+
           {/* Layer 1: Authentic Product Packaging / Serving Asset with 3D Perspective */}
           <div
             data-parallax-product
             style={{ perspective: '1000px' }}
-            className="relative z-10 w-[46%] min-w-[136px] max-w-[300px] will-change-transform sm:w-[52%]"
+            className="relative z-10 w-[46%] min-w-[132px] max-w-[250px] will-change-transform sm:w-[50%]"
           >
             <AnimatePresence mode="wait">
               <motion.div
@@ -551,7 +564,7 @@ export default function AranyaMilkShowcase() {
                 animate={{ opacity: 1, y: 0, rotateY: 4, scale: 1 }}
                 exit={reducedMotion ? undefined : { opacity: 0, y: -22, rotateY: 12, scale: 0.94 }}
                 transition={springTransition}
-                className="overflow-hidden rounded-2xl border border-[#fff1d6]/25 bg-[#19042c]/35 shadow-[0_28px_60px_rgba(10,2,20,0.55)]"
+                className="overflow-hidden rounded-2xl border border-[#540d91]/15 bg-white shadow-[0_24px_50px_rgba(25,4,44,0.16)]"
               >
                 <img
                   src={activeProduct.productImage}
@@ -585,6 +598,24 @@ export default function AranyaMilkShowcase() {
             </AnimatePresence>
           </div>
         </div>
+      </div>
+
+      {/* Right Column: 4 Honest Aranya Craft Pillars */}
+      <div
+        data-products-reveal
+        className="order-3 grid grid-cols-2 gap-4 lg:col-span-3 lg:grid-cols-1 lg:gap-5 lg:pl-4"
+      >
+        {CRAFT_PILLARS.map(({ icon: Icon, label }) => (
+          <div
+            key={label}
+            className="flex items-center gap-3.5 rounded-2xl border border-[#540d91]/10 bg-white/70 px-4 py-3.5 shadow-[0_6px_20px_rgba(25,4,44,0.04)]"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#540d91]/20 bg-[#fffbf4] text-[#540d91]">
+              <Icon className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
+            <span className="text-sm font-semibold text-[#19042c]">{label}</span>
+          </div>
+        ))}
       </div>
     </div>
   );

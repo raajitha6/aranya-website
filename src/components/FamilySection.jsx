@@ -72,17 +72,39 @@ export default function FamilySection() {
     { scope: sectionRef }
   );
 
+  const everydayCards = [
+    {
+      title: 'For Growing Families',
+      src: '/home/everyday-small.webp',
+      alt: 'Family sharing fresh milk at breakfast',
+      objectPosition: 'object-center',
+    },
+    {
+      title: 'For Healthier Routines',
+      src: '/home/cow.webp',
+      alt: 'Aranya A2 Cow Milk in everyday morning routines',
+      objectPosition: 'object-center',
+    },
+    {
+      title: 'For a Happier Home',
+      src: '/home/everyday.webp',
+      alt: 'Family enjoying wholesome meals together with Aranya dairy',
+      objectPosition: 'object-right',
+    },
+  ];
+
   return (
     <section
       id="story"
       ref={sectionRef}
       aria-labelledby="story-title"
-      className="relative overflow-hidden bg-[#fff1d6] text-[#19042c]"
+      className="relative overflow-hidden bg-[#fffbf4] pt-10 pb-20 text-[#19042c] sm:pt-14 sm:pb-24"
     >
-      <div className="mx-auto grid w-full max-w-[1680px] grid-cols-1 items-stretch lg:grid-cols-12">
+      <div className="mx-auto grid w-full max-w-[1520px] grid-cols-1 items-center gap-10 px-4 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:px-14">
+        {/* Left: Editorial Copy */}
         <div
           ref={copyRef}
-          className="order-2 flex flex-col justify-center px-6 py-12 sm:px-10 sm:py-16 lg:order-1 lg:col-span-5 lg:py-24 lg:pl-16 lg:pr-8 xl:pl-24"
+          className="flex flex-col justify-center lg:col-span-4"
         >
           <p
             data-family-reveal
@@ -94,51 +116,53 @@ export default function FamilySection() {
           <h2
             id="story-title"
             data-family-reveal
-            className="font-display text-[clamp(2.25rem,4.2vw,4.25rem)] font-bold leading-[1.03] tracking-[-0.03em] text-[#19042c]"
+            className="font-display text-[clamp(2.1rem,3.6vw,3.5rem)] font-bold leading-[1.05] tracking-[-0.03em] text-[#19042c]"
           >
-            Made for{' '}
-            <em className="block not-italic text-[#b33d00]">Everyday Moments.</em>
+            A Part of Your{' '}
+            <em className="block not-italic text-[#540d91]">Everyday Goodness.</em>
           </h2>
 
           <p
             data-family-reveal
-            className="mt-5 max-w-md text-base leading-relaxed text-[#4b3a5a] sm:text-lg"
+            className="mt-4 max-w-md text-sm leading-relaxed text-[#4b3a5a] sm:text-base"
           >
-            From wholesome breakfasts to everyday family moments, Aranya is part of the journey.
+            From your morning cup to your family&apos;s favourite recipes, Aranya is crafted to bring wholesome goodness to your table.
           </p>
         </div>
 
-        <div className="relative order-1 min-h-[280px] overflow-hidden sm:min-h-[360px] lg:order-2 lg:col-span-7 lg:min-h-[540px]">
-          <img
-            ref={photoRef}
-            src="/home/everyday.webp"
-            srcSet="/home/everyday-small.webp 768w, /home/everyday.webp 1280w"
-            sizes="(max-width: 1023px) 100vw, 58vw"
-            width={1280}
-            height={853}
-            loading="lazy"
-            decoding="async"
-            alt="A family enjoying breakfast together at home with milk and curd on the table"
-            className="h-full w-full object-cover object-center"
-          />
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-[-1px] hidden w-28 lg:block"
-            style={{
-              background: 'linear-gradient(to right, #fff1d6 12%, transparent 100%)',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-16 lg:hidden"
-            style={{
-              background: 'linear-gradient(to top, #fff1d6 14%, transparent 100%)',
-            }}
-          />
+        {/* Right: 3 Rounded Photo Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:col-span-8 lg:gap-5">
+          {everydayCards.map((card, index) => (
+            <div
+              key={card.title}
+              data-family-reveal
+              className="group relative aspect-[4/3] overflow-hidden rounded-[20px] bg-[#19042c] shadow-[0_14px_34px_rgba(25,4,44,0.12)] sm:aspect-[4/4.4]"
+            >
+              <img
+                ref={index === 0 ? photoRef : undefined}
+                src={card.src}
+                width={640}
+                height={704}
+                loading="lazy"
+                decoding="async"
+                alt={card.alt}
+                className={`h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 ${card.objectPosition}`}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(to top, rgba(25,4,44,0.86) 0%, rgba(25,4,44,0.22) 48%, transparent 100%)',
+                }}
+              />
+              <p className="absolute inset-x-0 bottom-0 p-4 font-display text-lg font-bold leading-snug text-[#fffaf0] sm:p-5 sm:text-xl">
+                {card.title}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
-
     </section>
   );
 }

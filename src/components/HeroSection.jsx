@@ -1,9 +1,10 @@
 import { useRef } from 'react';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight, MapPin } from 'lucide-react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { VIDEO_MANIFEST } from '../data/videoManifest';
 import { scrollToSection } from '../utils/scrollNavigation';
+import CurvedDivider from './CurvedDivider';
 import StoryVideo from './StoryVideo';
 
 export default function HeroSection() {
@@ -169,12 +170,21 @@ export default function HeroSection() {
 
           <div data-hero-fade className="mt-8 flex flex-wrap items-center gap-3.5">
             <a
-              href="#farm"
-              onClick={(e) => handleAnchor(e, '#farm')}
+              href="#products"
+              onClick={(e) => handleAnchor(e, '#products')}
               className="inline-flex min-h-[48px] items-center gap-2.5 rounded-full bg-[#ff5700] px-6 py-3 text-sm font-bold text-[#19042c] transition-colors hover:bg-[#ff8c4a] sm:text-[15px]"
             >
-              <span>Explore Our Journey</span>
+              <span>Explore Products</span>
               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+            </a>
+
+            <a
+              href="#delivery"
+              onClick={(e) => handleAnchor(e, '#delivery')}
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[#fffaf0]/40 bg-[#19042c]/60 px-5 py-3 text-sm font-semibold text-[#fffaf0] backdrop-blur-sm transition-colors hover:bg-[#fffaf0] hover:text-[#19042c] sm:text-[15px]"
+            >
+              <MapPin className="h-4 w-4 shrink-0 text-[#ff8c4a]" aria-hidden="true" />
+              <span>Hyderabad Delivery</span>
             </a>
           </div>
         </div>
@@ -184,11 +194,15 @@ export default function HeroSection() {
         ref={scrollCueRef}
         href="#farm"
         onClick={(e) => handleAnchor(e, '#farm')}
-        className="absolute bottom-8 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-1.5 text-center text-[11px] font-bold tracking-[0.2em] text-[#fffaf0]/95 transition-colors hover:text-[#ff8c4a] sm:bottom-10"
+        className="absolute bottom-16 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-1.5 text-center text-[11px] font-bold tracking-[0.2em] text-[#fffaf0]/95 transition-colors hover:text-[#ff8c4a] sm:bottom-20"
       >
         <span className="whitespace-nowrap">SCROLL TO DISCOVER</span>
         <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
       </a>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
+        <CurvedDivider fill="#19042c" variant="gentle-arch" />
+      </div>
     </section>
   );
 }
