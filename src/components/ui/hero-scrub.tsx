@@ -10,6 +10,8 @@ gsap.registerPlugin(ScrollTrigger);
 
 const TOTAL_FRAMES = 25;
 
+type DecodedFrame = ImageBitmap | HTMLImageElement;
+
 export interface HeroScrubProps {
   onComplete: () => void;
 }
@@ -24,9 +26,9 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
   const scrollCueRef = useRef<HTMLDivElement>(null);
   const progressBarRef = useRef<HTMLDivElement>(null);
 
-  const imagesRef = useRef<(HTMLImageElement | null)[]>(new Array(TOTAL_FRAMES).fill(null));
-  const targetFrameRef = useRef(0);
-  const drawnFrameRef = useRef(-1);
+  const framesRef = useRef<(DecodedFrame | null)[]>(new Array(TOTAL_FRAMES).fill(null));
+  const targetFloatRef = useRef(0);
+  const renderFloatRef = useRef(-1);
   const completedOnceRef = useRef(false);
   const logoDismissedRef = useRef(false);
 
@@ -37,7 +39,6 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
     []
   );
 
-  // Detect prefers-reduced-motion
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => setIsReducedMotion(mq.matches);
@@ -46,74 +47,97 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  // Draw cover-fitted frame to Canvas without blank flashes
-  const drawFrame = useCallback((index: number, force = false) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) return;
-
-    const images = imagesRef.current;
-    let img = images[index];
-
-    // Fallback to nearest loaded frame so canvas is never blank
-    if (!img || !img.complete || img.naturalWidth === 0) {
-      let fallback: HTMLImageElement | null = null;
-      for (let d = 1; d < TOTAL_FRAMES; d++) {
-        const left = index - d;
-        const right = index + d;
-        if (left >= 0) {
-          const cand = images[left];
-          if (cand && cand.complete && cand.naturalWidth > 0) {
-            fallback = cand;
-            break;
-          }
-        }
-        if (right < TOTAL_FRAMES) {
-          const cand = images[right];
-          if (cand && cand.complete && cand.naturalWidth > 0) {
-            fallback = cand;
-            break;
-          }
-        }
-      }
-      if (!fallback) return;
-      img = fallback;
+  const isFrameReady = (frame: DecodedFrame | null): frame is DecodedFrame => {
+    if (!frame) return false;
+    if (typeof ImageBitmap !== 'undefined' && frame instanceof ImageBitmap) {
+      return frame.width > 0;
     }
+    return (frame as HTMLImageElement).complete && (frame as HTMLImageElement).naturalWidth > 0;
+  };
 
-    if (!force && drawnFrameRef.current === index && img === images[index]) return;
-
-    const cw = canvas.width;
-    const ch = canvas.height;
-    if (cw === 0 || ch === 0) return;
-
-    const iw = img.naturalWidth;
-    const ih = img.naturalHeight;
-    const scale = Math.max(cw / iw, ch / ih);
-    const dw = iw * scale;
-    const dh = ih * scale;
-    const dx = (cw - dw) * 0.5;
-    const dy = (ch - dh) * 0.5;
-
-    ctx.drawImage(img, dx, dy, dw, dh);
-    drawnFrameRef.current = index;
+  const getNearestReady = useCallback((index: number): DecodedFrame | null => {
+    const frames = framesRef.current;
+    const direct = frames[index];
+    if (isFrameReady(direct)) return direct;
+    for (let d = 1; d < TOTAL_FRAMES; d++) {
+      const left = index - d;
+      if (left >= 0 && isFrameReady(frames[left])) return frames[left];
+      const right = index + d;
+      if (right < TOTAL_FRAMES && isFrameReady(frames[right])) return frames[right];
+    }
+    return null;
   }, []);
 
-  // Keep canvas DPR-sharp on resize
+  // Draw sub-frame interpolated blend between floor(floatIdx) and ceil(floatIdx)
+  const drawBlendedFrame = useCallback(
+    (floatIdx: number) => {
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d', { alpha: false });
+      if (!ctx) return;
+
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (cw === 0 || ch === 0) return;
+
+      const clamped = Math.min(TOTAL_FRAMES - 1, Math.max(0, floatIdx));
+      const baseIdx = Math.floor(clamped);
+      const nextIdx = Math.min(TOTAL_FRAMES - 1, baseIdx + 1);
+      const blend = clamped - baseIdx;
+
+      const baseFrame = getNearestReady(baseIdx);
+      if (!baseFrame) return;
+
+      const drawCover = (frame: DecodedFrame, alpha: number) => {
+        const iw =
+          typeof ImageBitmap !== 'undefined' && frame instanceof ImageBitmap
+            ? frame.width
+            : (frame as HTMLImageElement).naturalWidth;
+        const ih =
+          typeof ImageBitmap !== 'undefined' && frame instanceof ImageBitmap
+            ? frame.height
+            : (frame as HTMLImageElement).naturalHeight;
+        if (!iw || !ih) return;
+
+        const scale = Math.max(cw / iw, ch / ih);
+        const dw = iw * scale;
+        const dh = ih * scale;
+        const dx = (cw - dw) * 0.5;
+        const dy = (ch - dh) * 0.5;
+
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(frame, dx, dy, dw, dh);
+      };
+
+      drawCover(baseFrame, 1);
+
+      if (blend > 0.01 && nextIdx !== baseIdx) {
+        const nextFrame = framesRef.current[nextIdx];
+        if (isFrameReady(nextFrame)) {
+          drawCover(nextFrame, blend);
+        }
+      }
+
+      ctx.globalAlpha = 1;
+    },
+    [getNearestReady]
+  );
+
+  // Keep canvas DPR-sharp without over-allocating GPU fill rate
   useEffect(() => {
     const canvas = canvasRef.current;
     const card = cardRef.current;
     if (!canvas || !card) return;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const rect = card.getBoundingClientRect();
       const w = Math.max(1, Math.round(rect.width * dpr));
       const h = Math.max(1, Math.round(rect.height * dpr));
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
-        drawFrame(targetFrameRef.current, true);
+        drawBlendedFrame(Math.max(0, targetFloatRef.current));
       }
     };
 
@@ -125,47 +149,57 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
       ro.disconnect();
       window.removeEventListener('resize', resize);
     };
-  }, [drawFrame]);
+  }, [drawBlendedFrame]);
 
-  // Progressive image preloading (keyframes + opening burst first, then batched background load)
+  // Pre-decode all 25 frames into ImageBitmaps for zero-hitch GPU blitting
   useEffect(() => {
     let cancelled = false;
-    const images = imagesRef.current;
-    const isMobile = window.matchMedia('(max-width: 767px)').matches;
+    const frames = framesRef.current;
 
-    const loadIndex = (idx: number): Promise<void> => {
-      if (cancelled || idx < 0 || idx >= TOTAL_FRAMES || images[idx]) {
-        return Promise.resolve();
+    const loadIndex = async (idx: number) => {
+      if (cancelled || idx < 0 || idx >= TOTAL_FRAMES || frames[idx]) return;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = frameUrl(idx);
+
+      try {
+        await img.decode();
+      } catch {
+        if (!img.complete || img.naturalWidth === 0) return;
       }
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => {
-          if (cancelled) return;
-          if (idx === 0 || idx === targetFrameRef.current) {
-            drawFrame(targetFrameRef.current, true);
+      if (cancelled) return;
+
+      if (typeof createImageBitmap === 'function') {
+        try {
+          const bitmap = await createImageBitmap(img);
+          if (cancelled) {
+            bitmap.close();
+            return;
           }
-          resolve();
-        };
-        img.onerror = () => resolve();
-        img.src = frameUrl(idx);
-        images[idx] = img;
-      });
+          frames[idx] = bitmap;
+        } catch {
+          frames[idx] = img;
+        }
+      } else {
+        frames[idx] = img;
+      }
+
+      if (idx === 0 || Math.abs(idx - targetFloatRef.current) < 1.5) {
+        drawBlendedFrame(Math.max(0, targetFloatRef.current));
+      }
     };
 
     const preloadSequence = async () => {
-      // 1. Immediate opening burst + evenly spaced keyframes across the 25 frames
-      const priority: number[] = [0, 1, 2, 3, 4, 5, 10, 15, 20, TOTAL_FRAMES - 1];
+      const priority = [0, 1, 2, 3, 4, 5, 10, 15, 20, TOTAL_FRAMES - 1];
       await Promise.all(priority.map(loadIndex));
       if (cancelled) return;
 
-      // 2. Remaining frames in small batches
       const remaining: number[] = [];
       for (let i = 0; i < TOTAL_FRAMES; i++) {
-        if (!images[i]) remaining.push(i);
+        if (!frames[i]) remaining.push(i);
       }
 
-      const batchSize = isMobile ? 4 : 6;
+      const batchSize = 5;
       for (let i = 0; i < remaining.length; i += batchSize) {
         if (cancelled) return;
         await Promise.all(remaining.slice(i, i + batchSize).map(loadIndex));
@@ -176,23 +210,48 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
 
     return () => {
       cancelled = true;
+      frames.forEach((f, idx) => {
+        if (typeof ImageBitmap !== 'undefined' && f instanceof ImageBitmap) {
+          f.close();
+        }
+        frames[idx] = null;
+      });
     };
-  }, [drawFrame, frameUrl]);
+  }, [drawBlendedFrame, frameUrl]);
 
-  // Animation loop: render only when target frame changes
+  // Silky time-based frame smoothing + sub-frame blending loop
   useEffect(() => {
     let rafId = 0;
-    const tick = () => {
-      if (drawnFrameRef.current !== targetFrameRef.current) {
-        drawFrame(targetFrameRef.current);
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const target = targetFloatRef.current;
+      if (renderFloatRef.current < 0) {
+        renderFloatRef.current = target;
+        drawBlendedFrame(renderFloatRef.current);
+      } else {
+        const diff = target - renderFloatRef.current;
+        if (Math.abs(diff) > 0.002) {
+          const alpha = isReducedMotion ? 1 : 1 - Math.exp(-16 * dt);
+          renderFloatRef.current += diff * alpha;
+          if (Math.abs(target - renderFloatRef.current) <= 0.002) {
+            renderFloatRef.current = target;
+          }
+          drawBlendedFrame(renderFloatRef.current);
+        }
       }
+
       rafId = requestAnimationFrame(tick);
     };
+
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [drawFrame]);
+  }, [drawBlendedFrame, isReducedMotion]);
 
-  // GSAP intro logo reveal + ScrollTrigger 25-frame scrub (works in all motion modes)
+  // GSAP intro logo reveal + ScrollTrigger 25-frame scrub
   useGSAP(
     () => {
       const track = trackRef.current;
@@ -202,8 +261,8 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
 
       const ctx = gsap.context(() => {
         if (!isReducedMotion) {
-          gsap.set(card, { scale: 0.78, borderRadius: '24px' });
-          gsap.set(copy, { opacity: 0, y: 24 });
+          gsap.set(card, { scale: 0.84, borderRadius: '20px' });
+          gsap.set(copy, { opacity: 0, y: 20 });
 
           const introTl = gsap.timeline({
             onComplete: () => {
@@ -216,18 +275,18 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
               .fromTo(
                 logoOverlayRef.current,
                 { opacity: 0, scale: 0.95 },
-                { opacity: 1, scale: 1, duration: 1.0, ease: 'power2.out' }
+                { opacity: 1, scale: 1, duration: 0.9, ease: 'power2.out' }
               )
-              .to(logoOverlayRef.current, { opacity: 1, duration: 1.1 })
-              .to(logoOverlayRef.current, { opacity: 0, scale: 1.04, duration: 0.85, ease: 'power2.inOut' });
+              .to(logoOverlayRef.current, { opacity: 1, duration: 0.95 })
+              .to(logoOverlayRef.current, { opacity: 0, scale: 1.03, duration: 0.75, ease: 'power2.inOut' });
           }
 
-          introTl.to(copy, { opacity: 1, y: 0, duration: 0.85, ease: 'power3.out' }, '-=0.2');
+          introTl.to(copy, { opacity: 1, y: 0, duration: 0.75, ease: 'power3.out' }, '-=0.2');
           if (scrollCueRef.current) {
             introTl.fromTo(
               scrollCueRef.current,
               { opacity: 0, y: 10 },
-              { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' },
+              { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' },
               '<'
             );
           }
@@ -237,15 +296,11 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
               trigger: track,
               start: 'top top',
               end: 'bottom bottom',
-              scrub: 0.6,
+              scrub: true,
               invalidateOnRefresh: true,
               onUpdate: (self) => {
                 const p = self.progress;
-                const nextFrame = Math.min(
-                  TOTAL_FRAMES - 1,
-                  Math.max(0, Math.round(p * (TOTAL_FRAMES - 1)))
-                );
-                targetFrameRef.current = nextFrame;
+                targetFloatRef.current = p * (TOTAL_FRAMES - 1);
 
                 if (progressBarRef.current) {
                   progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
@@ -255,10 +310,10 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
                   logoDismissedRef.current = true;
                   introTl.kill();
                   if (logoOverlayRef.current) {
-                    gsap.to(logoOverlayRef.current, { opacity: 0, duration: 0.2 });
+                    gsap.to(logoOverlayRef.current, { opacity: 0, duration: 0.18 });
                   }
                   if (p < 0.12) {
-                    gsap.to(copy, { opacity: 1, y: 0, duration: 0.25 });
+                    gsap.to(copy, { opacity: 1, y: 0, duration: 0.2 });
                   }
                 }
                 if (scrollCueRef.current) {
@@ -269,7 +324,7 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
                 if (
                   completedOnceRef.current ||
                   self.scroll() < 100 ||
-                  track.offsetHeight < window.innerHeight * 2
+                  track.offsetHeight < window.innerHeight * 1.5
                 ) {
                   return;
                 }
@@ -279,12 +334,11 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
             },
           });
 
-          tl.to(card, { scale: 1, borderRadius: '0px', ease: 'power2.out', duration: 0.28 }, 0);
-          tl.to(copy, { y: -90, opacity: 0, ease: 'power1.in', duration: 0.22 }, 0.04);
-          tl.to({}, { duration: 0.65 }, 0.28);
-          tl.to(card, { opacity: 0.15, ease: 'none', duration: 0.07 }, 0.93);
+          tl.to(card, { scale: 1, borderRadius: '0px', ease: 'power2.out', duration: 0.25 }, 0);
+          tl.to(copy, { y: -80, opacity: 0, ease: 'power1.in', duration: 0.2 }, 0.03);
+          tl.to({}, { duration: 0.7 }, 0.25);
+          tl.to(card, { opacity: 0.15, ease: 'none', duration: 0.05 }, 0.95);
         } else {
-          // Reduced motion: full-bleed canvas without zoom/float, still scrubs all 25 frames on scroll
           gsap.set(card, { scale: 1, borderRadius: '0px', opacity: 1 });
           gsap.set(copy, { opacity: 1, y: 0 });
           if (scrollCueRef.current) {
@@ -299,22 +353,20 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
             invalidateOnRefresh: true,
             onUpdate: (self) => {
               const p = self.progress;
-              targetFrameRef.current = Math.min(
-                TOTAL_FRAMES - 1,
-                Math.max(0, Math.round(p * (TOTAL_FRAMES - 1)))
-              );
+              targetFloatRef.current = p * (TOTAL_FRAMES - 1);
               if (progressBarRef.current) {
                 progressBarRef.current.style.transform = `scaleX(${p.toFixed(4)})`;
               }
-              if (copy) {
-                copy.style.opacity = p > 0.12 ? '0' : '1';
+              copy.style.opacity = p > 0.12 ? '0' : '1';
+              if (scrollCueRef.current) {
+                scrollCueRef.current.style.opacity = p > 0.06 ? '0' : '1';
               }
             },
             onLeave: (self) => {
               if (
                 completedOnceRef.current ||
                 self.scroll() < 100 ||
-                track.offsetHeight < window.innerHeight * 2
+                track.offsetHeight < window.innerHeight * 1.5
               ) {
                 return;
               }
@@ -335,10 +387,9 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
       <section
         ref={trackRef}
         aria-label="Aranya factory scroll-controlled cinematic opening"
-        className="hero-scrub-track relative h-[240dvh] w-full bg-[#0b100c] md:h-[300dvh]"
+        className="hero-scrub-track relative h-[200dvh] w-full bg-[#0b100c] md:h-[240dvh]"
       >
         <div className="sticky top-0 flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#0b100c]">
-          {/* Centered Aranya Logo Reveal */}
           <div
             ref={logoOverlayRef}
             aria-hidden="true"
@@ -351,7 +402,6 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
             />
           </div>
 
-          {/* Dynamic Scaling Canvas Stage */}
           <div
             ref={cardRef}
             className="relative h-full w-full overflow-hidden shadow-[0_30px_90px_rgba(0,0,0,0.65)] will-change-transform"
@@ -367,7 +417,6 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
             />
           </div>
 
-          {/* Opening Editorial Typography */}
           <div
             ref={copyRef}
             className="pointer-events-none absolute inset-0 z-20 mx-auto flex max-w-[1600px] flex-col justify-end px-6 pb-16 opacity-0 sm:px-10 sm:pb-20 lg:px-16 lg:pb-24 will-change-transform"
@@ -385,7 +434,6 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
             </div>
           </div>
 
-          {/* Subtle Scroll Cue + Skip Control */}
           <div
             ref={scrollCueRef}
             aria-hidden="true"
@@ -404,7 +452,7 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
               completedOnceRef.current = true;
               onComplete();
             }}
-            className="absolute bottom-5 right-5 z-30 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-[#fffaf0]/30 bg-[#0b100c]/60 px-4 py-1.5 text-xs font-semibold text-[#fffaf0]/90 backdrop-blur-sm transition-colors hover:bg-[#ff5700] hover:border-[#ff5700] hover:text-white"
+            className="absolute bottom-5 right-5 z-30 inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border border-[#fffaf0]/30 bg-[#0b100c]/60 px-4 py-1.5 text-xs font-semibold text-[#fffaf0]/90 backdrop-blur-sm transition-colors hover:border-[#ff5700] hover:bg-[#ff5700] hover:text-white"
           >
             <span>Skip Intro</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -423,7 +471,6 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
         </div>
       </section>
 
-      {/* Extra 100dvh scroll runway so onLeave triggers cleanly after Frame 300 */}
       <div aria-hidden="true" className="h-[100dvh] w-full bg-[#0b100c]" />
     </div>
   );
