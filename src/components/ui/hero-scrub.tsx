@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 gsap.registerPlugin(ScrollTrigger);
 
-const TOTAL_FRAMES = 300;
+const TOTAL_FRAMES = 25;
 
 export interface HeroScrubProps {
   onComplete: () => void;
@@ -33,7 +33,7 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
   const [isReducedMotion, setIsReducedMotion] = useState(false);
 
   const frameUrl = useCallback(
-    (index: number) => `/story/hero-frames/frame-${String(index + 1).padStart(4, '0')}.webp`,
+    (index: number) => `/story/to-frames/frame-${String(index + 1).padStart(3, '0')}.webp`,
     []
   );
 
@@ -154,28 +154,18 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
     };
 
     const preloadSequence = async () => {
-      // 1. Immediate frame 0 + keyframes every 15 frames + opening burst (0..18)
-      const priority: number[] = [0];
-      for (let i = 1; i <= 18; i++) priority.push(i);
-      for (let i = 15; i < TOTAL_FRAMES; i += 15) {
-        if (!priority.includes(i)) priority.push(i);
-      }
+      // 1. Immediate opening burst + evenly spaced keyframes across the 25 frames
+      const priority: number[] = [0, 1, 2, 3, 4, 5, 10, 15, 20, TOTAL_FRAMES - 1];
       await Promise.all(priority.map(loadIndex));
       if (cancelled) return;
 
-      // 2. Remaining frames in small non-blocking batches (even frames first on mobile)
+      // 2. Remaining frames in small batches
       const remaining: number[] = [];
-      const stride = isMobile ? 2 : 1;
-      for (let i = 0; i < TOTAL_FRAMES; i += stride) {
+      for (let i = 0; i < TOTAL_FRAMES; i++) {
         if (!images[i]) remaining.push(i);
       }
-      if (isMobile) {
-        for (let i = 1; i < TOTAL_FRAMES; i += 2) {
-          if (!images[i]) remaining.push(i);
-        }
-      }
 
-      const batchSize = isMobile ? 6 : 10;
+      const batchSize = isMobile ? 4 : 6;
       for (let i = 0; i < remaining.length; i += batchSize) {
         if (cancelled) return;
         await Promise.all(remaining.slice(i, i + batchSize).map(loadIndex));
@@ -356,7 +346,7 @@ export function HeroScrub({ onComplete }: HeroScrubProps) {
       <section
         ref={trackRef}
         aria-label="Aranya factory scroll-controlled cinematic opening"
-        className="hero-scrub-track relative h-[320dvh] w-full bg-[#0b100c] md:h-[420dvh]"
+        className="hero-scrub-track relative h-[240dvh] w-full bg-[#0b100c] md:h-[300dvh]"
       >
         <div className="sticky top-0 flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#0b100c]">
           {/* Centered Aranya Logo Reveal */}
