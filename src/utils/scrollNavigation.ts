@@ -14,15 +14,6 @@ export function registerLenisInstance(instance: LenisInstance | null): void {
   activeLenis = instance;
 }
 
-export function compensateIntroCollapse(deltaPx: number): void {
-  const nextY = Math.max(0, window.scrollY - deltaPx);
-  window.scrollTo({ top: nextY, behavior: 'instant' as ScrollBehavior });
-  if (activeLenis) {
-    activeLenis.scrollTo(nextY, { immediate: true });
-  }
-  ScrollTrigger.refresh();
-}
-
 export function scrollToSection(
   href: string,
   { immediate = false, focus = true }: { immediate?: boolean; focus?: boolean } = {}
